@@ -23,11 +23,12 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
         this.InitializeComponent();
         MaterialGroupsViewModel = App.Services.GetRequiredService<MaterialGroupsViewModel>();
         MaterialsViewModel = App.Services.GetRequiredService<MaterialsViewModel>();
+        Loaded += OnLoaded;
     }
 
-    protected override async void OnNavigatedTo(NavigationEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        base.OnNavigatedTo(e);
+        Loaded -= OnLoaded;
         await MaterialGroupsViewModel.LoadAsync();
     }
 

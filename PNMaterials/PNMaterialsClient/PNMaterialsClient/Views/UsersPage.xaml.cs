@@ -17,11 +17,12 @@ public sealed partial class UsersPage : Page, IRefreshablePage
     {
         this.InitializeComponent();
         ViewModel = App.Services.GetRequiredService<UsersViewModel>();
+        Loaded += OnLoaded;
     }
 
-    protected override async void OnNavigatedTo(NavigationEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        base.OnNavigatedTo(e);
+        Loaded -= OnLoaded;
         await ViewModel.LoadAsync();
     }
 

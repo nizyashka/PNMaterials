@@ -16,11 +16,12 @@ public sealed partial class ReportPage : Page, IRefreshablePage
     {
         this.InitializeComponent();
         ReportViewModel = App.Services.GetRequiredService<ReportViewModel>();
+        Loaded += OnLoaded;
     }
 
-    protected override async void OnNavigatedTo(NavigationEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        base.OnNavigatedTo(e);
+        Loaded -= OnLoaded;
         await ReportViewModel.LoadAsync();
     }
 
@@ -56,6 +57,7 @@ public sealed partial class ReportPage : Page, IRefreshablePage
 
     public async Task RefreshAsync()
     {
+        await ReportViewModel.LoadAsync();
         await ReportViewModel.SearchAsync();
     }
 }
