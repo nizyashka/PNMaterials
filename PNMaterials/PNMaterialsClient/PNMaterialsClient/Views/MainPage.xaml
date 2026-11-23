@@ -46,6 +46,17 @@
                                   FontFamily="{ThemeResource SymbolThemeFontFamily}"
                                   FontSize="14" />
                     </Button>
+
+                    <Button x:Name="RefreshButton"
+                            Style="{StaticResource IconButtonStyle}"
+                            VerticalAlignment="Center"
+                            ToolTipService.ToolTip="Обновить"
+                            Padding="8"
+                            Click="OnRefreshButtonClick">
+                        <FontIcon Glyph="&#xE72C;"
+                                  FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                  FontSize="14" />
+                    </Button>
                 </StackPanel>
 
                 <ItemsControl x:Name="MainMenu"

@@ -74,7 +74,6 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
                 return;
 
             await dialog.ShowAsync();
-            await MaterialGroupsViewModel.LoadAsync();
             GroupsList.SelectedItem = MaterialGroupsViewModel.Groups.FirstOrDefault(g => g.Id == MaterialsViewModel.GroupId);
         }
         catch (Exception ex)
@@ -114,8 +113,6 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
                 if (await requestDialog.ViewModel.LoadAsync(0, requestedMaterialId))
                     await requestDialog.ShowAsync();
             }
-
-            await MaterialsViewModel.LoadAsync();
         }
         catch (Exception ex)
         {

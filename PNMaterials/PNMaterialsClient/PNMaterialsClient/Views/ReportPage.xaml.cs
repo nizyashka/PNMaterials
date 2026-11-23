@@ -47,7 +47,6 @@ public sealed partial class ReportPage : Page, IRefreshablePage
                 return;
 
             await dialog.ShowAsync();
-            await ReportViewModel.SearchCommand.ExecuteAsync(null);
         }
         catch (Exception ex)
         {

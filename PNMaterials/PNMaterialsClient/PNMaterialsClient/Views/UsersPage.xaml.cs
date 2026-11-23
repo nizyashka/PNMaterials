@@ -50,8 +50,6 @@ public sealed partial class UsersPage : Page, IRefreshablePage
                 return;
 
             await dialog.ShowAsync();
-
-            await ViewModel.LoadAsync();
         }
         catch (Exception ex)
         {

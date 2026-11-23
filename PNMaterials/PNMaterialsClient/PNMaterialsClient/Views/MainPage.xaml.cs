@@ -93,6 +93,17 @@ public sealed partial class MainPage : Page
         }
     }
 
+    private async void OnRefreshButtonClick(object sender, RoutedEventArgs e)
+    {
+        await RefreshCurrentPageAsync();
+    }
+
+    private async Task RefreshCurrentPageAsync()
+    {
+        if (ContentFrame.Content is IRefreshablePage page)
+            await page.RefreshAsync();
+    }
+
     private void OnContentFrameNavigated(object sender, NavigationEventArgs e)
     {
         ContentFrame.BackStack.Clear();
@@ -129,9 +140,6 @@ public sealed partial class MainPage : Page
                 return;
 
             await dialog.ShowAsync();
-
-            if (ContentFrame.Content is IRefreshablePage page)
-                await page.RefreshAsync();
         }
         catch (Exception ex)
         {
@@ -155,9 +163,6 @@ public sealed partial class MainPage : Page
                 return;
 
             await dialog.ShowAsync();
-
-            if (ContentFrame.Content is IRefreshablePage page)
-                await page.RefreshAsync();
         }
         catch (Exception ex)
         {
@@ -192,9 +197,6 @@ public sealed partial class MainPage : Page
                 if (await requestDialog.ViewModel.LoadAsync(0, requestedMaterialId))
                     await requestDialog.ShowAsync();
             }
-
-            if (ContentFrame.Content is IRefreshablePage page)
-                await page.RefreshAsync();
         }
         catch (Exception ex)
         {
@@ -218,9 +220,6 @@ public sealed partial class MainPage : Page
                 return;
 
             await dialog.ShowAsync();
-
-            if (ContentFrame.Content is IRefreshablePage page)
-                await page.RefreshAsync();
         }
         catch (Exception ex)
         {
