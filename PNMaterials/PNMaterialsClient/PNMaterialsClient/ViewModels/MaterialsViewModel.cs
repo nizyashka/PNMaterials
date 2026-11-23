@@ -16,6 +16,7 @@ public partial class MaterialsViewModel : ViewModelBase
     public bool IncludeArchived { get; set; }
 
     public ObservableCollection<MaterialDto> Materials { get; } = new();
+    private List<MaterialDto>? _cachedArchivedMaterials = null;
 
     public MaterialsViewModel(ApiClient api, ILogger<MaterialsViewModel> logger, AuthService authService) : base(logger, authService)
     {
@@ -35,8 +36,45 @@ public partial class MaterialsViewModel : ViewModelBase
                 return;
 
             Materials.Clear();
+            _cachedArchivedMaterials = IncludeArchived ? new() : null;
+
             foreach (var m in materials)
+            {
                 Materials.Add(m);
+
+                if (IncludeArchived && m.IsArchived)
+                    _cachedArchivedMaterials?.Add(m);
+            }
         });
+    }
+
+    public async void HandleArchive()
+    {
+        if (IncludeArchived)
+            if (_cachedArchivedMaterials is { } archived)
+            {
+                var sorted = Materials
+                    .Where(material => !material.IsArchived)
+                    .Concat(archived)
+                    .OrderBy(material => material.Code)
+                    .ToList();
+
+                Materials.Clear();
+
+                foreach (var material in sorted)
+                    Materials.Add(material);
+            }
+            else
+            {
+                await LoadAsync();
+            }
+        else
+        {
+            for (var i = Materials.Count - 1; i >= 0; i--)
+            {
+                if (Materials[i].IsArchived)
+                    Materials.RemoveAt(i);
+            }
+        }
     }
 }

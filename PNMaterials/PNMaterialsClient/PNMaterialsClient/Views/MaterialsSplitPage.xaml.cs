@@ -58,7 +58,7 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
         ArchiveToggleIcon.Glyph = includeArchived ? "\uED1A" : "\uE890";
 
         MaterialsViewModel.IncludeArchived = includeArchived;
-        await MaterialsViewModel.LoadAsync();
+        MaterialsViewModel.HandleArchive();    
     }
 
     private async Task OpenGroupCardAsync(int id)
