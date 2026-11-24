@@ -14,6 +14,7 @@ public partial class MaterialsViewModel : ViewModelBase
 
     public bool IsGroupSelected => GroupId.HasValue;
     public bool IncludeArchived { get; set; }
+    public string? NameFilter { get; set; }
 
     public ObservableCollection<MaterialDto> Materials { get; } = new();
     private List<MaterialDto>? _cachedArchivedMaterials = null;
@@ -30,7 +31,7 @@ public partial class MaterialsViewModel : ViewModelBase
 
         await RunAsync("Загрузка списка материалов", async () =>
         {
-            var materials = await _api.GetMaterialsAsync(requestedGroupId, IncludeArchived);
+            var materials = await _api.GetMaterialsAsync(new MaterialFilterDto { GroupId = GroupId, IncludeArchived = IncludeArchived, MaterialName = NameFilter });
 
             if (GroupId != requestedGroupId)
                 return;

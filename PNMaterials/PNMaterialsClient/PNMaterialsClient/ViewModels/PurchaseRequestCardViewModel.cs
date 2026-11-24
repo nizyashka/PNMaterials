@@ -94,7 +94,7 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
     private async Task LoadMaterialsAsync()
     {
         Materials.Clear();
-        foreach (var m in await _api.GetMaterialsAsync())
+        foreach (var m in await _api.GetMaterialsAsync(new MaterialFilterDto()))
             Materials.Add(m);
     }
 

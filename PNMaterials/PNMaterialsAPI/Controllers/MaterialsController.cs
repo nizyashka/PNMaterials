@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PNMaterialsContracts;
+using PNMaterialsDomain;
 using PNMaterialsDomain.Entities;
 using PNMaterialsInfrastructure;
 using PNMaterialsInfrastructure.Services;
@@ -70,14 +71,20 @@ public class MaterialsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<MaterialDto>>> GetAll(int? groupId, bool includeArchived = false)
+    public async Task<ActionResult<IEnumerable<MaterialDto>>> GetAll([FromQuery] MaterialFilterDto filter)
     {
         var query = _db.Materials.AsQueryable();
 
-        if (groupId.HasValue)
-            query = query.Where(m => m.GroupId == groupId.Value);
+        if (filter.GroupId.HasValue)
+            query = query.Where(m => m.GroupId == filter.GroupId.Value);
 
-        if (!includeArchived)
+        if (!string.IsNullOrWhiteSpace(filter.MaterialName))
+        {
+            var pattern = SearchMaskConverter.ToLikePattern(filter.MaterialName);
+            query = query.Where(m => EF.Functions.Like(m.Name, pattern, SearchMaskConverter.EscapeCharacter));
+        }
+
+        if (!filter.IncludeArchived)
             query = query.Where(m => !m.IsArchived);
 
         var materials = await ToDto(query.OrderBy(m => m.Code)).ToListAsync();

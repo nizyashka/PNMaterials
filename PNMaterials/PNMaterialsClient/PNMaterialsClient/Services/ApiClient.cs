@@ -51,10 +51,17 @@ public class ApiClient
         return await ApiRequestExecutor.ReadAsync<List<UnitDto>>(response) ?? new();
     }
 
-    public async Task<List<MaterialDto>> GetMaterialsAsync(int? groupId = null, bool includeArchived = false)
+    public async Task<List<MaterialDto>> GetMaterialsAsync(MaterialFilterDto filter)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync(groupId.HasValue ? $"api/materials?includeArchived={includeArchived}&groupId={groupId}"
-            : $"api/materials?includeArchived={includeArchived}"));
+        var url = $"api/materials?includeArchived={filter.IncludeArchived}";
+
+        if (filter.GroupId is { } id)
+            url += $"&groupId={id}";
+
+        if (!string.IsNullOrWhiteSpace(filter.MaterialName))
+            url += $"&materialName={Uri.EscapeDataString(filter.MaterialName.Trim())}";
+
+        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync(url));
         return await ApiRequestExecutor.ReadAsync<List<MaterialDto>>(response) ?? new();
     }
 
