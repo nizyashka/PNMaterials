@@ -38,6 +38,7 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
         if (e.ClickedItem is MaterialGroupDto group)
         {
             MaterialsViewModel.GroupId = group.Id;
+            MaterialsViewModel.NameFilter = null;
             await MaterialsViewModel.LoadAsync();
         }
     }
@@ -58,7 +59,7 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
         ArchiveToggleIcon.Glyph = includeArchived ? "\uED1A" : "\uE890";
 
         MaterialsViewModel.IncludeArchived = includeArchived;
-        MaterialsViewModel.HandleArchive();    
+        MaterialsViewModel.HandleArchive();
     }
 
     private async Task OpenGroupCardAsync(int id)
@@ -127,6 +128,22 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
         GroupsList.SelectedItem = MaterialGroupsViewModel.Groups
             .FirstOrDefault(g => g.Id == MaterialsViewModel.GroupId);
 
+        await MaterialsViewModel.LoadAsync();
+    }
+
+    private async void FindMaterials(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+    {
+        MaterialsViewModel.NameFilter = string.IsNullOrWhiteSpace(args.QueryText) ? null : args.QueryText.Trim();
+
+        await MaterialsViewModel.LoadAsync();
+    }
+
+    private async void OnMaterialSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput || !string.IsNullOrEmpty(sender.Text) || MaterialsViewModel.NameFilter is null)
+            return;
+
+        MaterialsViewModel.NameFilter = null;
         await MaterialsViewModel.LoadAsync();
     }
 }
