@@ -1,3 +1,4 @@
+using PNMaterialsClient.Services;
 using PNMaterialsClient.ViewModels;
 using PNMaterialsClient.Views.Dialogs;
 using PNMaterialsClient.Views.Interfaces;
@@ -8,6 +9,10 @@ namespace PNMaterialsClient.Views;
 public sealed partial class ReportPage : Page, IRefreshablePage
 {
     public ReportViewModel ReportViewModel { get; }
+    private readonly CardOpeningService _cardOpeningService;
+
+    public CancellationTokenSource Cts { get; set; } = new();
+    public CancellationToken CancellationToken => Cts.Token;
 
     private Visibility ShowBeforeReportSearch(bool hasReportResult)
         => hasReportResult ? Visibility.Collapsed : Visibility.Visible;
@@ -16,6 +21,7 @@ public sealed partial class ReportPage : Page, IRefreshablePage
     {
         this.InitializeComponent();
         ReportViewModel = App.Services.GetRequiredService<ReportViewModel>();
+        _cardOpeningService = App.Services.GetRequiredService<CardOpeningService>();
         Loaded += OnLoaded;
     }
 
@@ -23,6 +29,18 @@ public sealed partial class ReportPage : Page, IRefreshablePage
     {
         Loaded -= OnLoaded;
         await ReportViewModel.LoadAsync();
+    }
+
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        Cts = new();
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        base.OnNavigatedFrom(e);
+        Cts.Cancel();
     }
 
     private void OnStatusesFlyoutClosed(object sender, object e)
@@ -43,10 +61,7 @@ public sealed partial class ReportPage : Page, IRefreshablePage
                 XamlRoot = XamlRoot
             };
 
-            if (!await dialog.ViewModel.LoadAsync(id))
-                return;
-
-            await dialog.ShowAsync();
+            await _cardOpeningService.ShowAsync(dialog, cancellationToken => dialog.ViewModel.LoadAsync(id, cancellationToken: cancellationToken), CancellationToken);
         }
         catch (Exception ex)
         {

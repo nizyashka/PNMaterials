@@ -22,9 +22,9 @@ public class UsersApiClient
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул пользователей.");
     }
 
-    public async Task<UserDto> GetUserByIdAsync(int id)
+    public async Task<UserDto> GetUserByIdAsync(int id, CancellationToken cancellationToken)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync($"api/users/{id}"));
+        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync($"api/users/{id}", cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<UserDto>(response)
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул пользователя.");
     }
@@ -43,9 +43,9 @@ public class UsersApiClient
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул измененный профиль пользователя.");
     }
 
-    public async Task<List<string>> GetAllRoles()
+    public async Task<List<string>> GetAllRoles(CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync($"api/users/roles"));
+        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync($"api/users/roles", cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<List<string>>(response)
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул список ролей.");
     }

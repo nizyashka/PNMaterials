@@ -1,5 +1,6 @@
 using Microsoft.UI;
 using PNMaterialsClient.Navigation;
+using PNMaterialsClient.Services;
 using PNMaterialsClient.ViewModels;
 using PNMaterialsClient.Views.Dialogs;
 using PNMaterialsClient.Views.Interfaces;
@@ -32,11 +33,15 @@ public sealed partial class MainPage : Page
 
     private readonly Dictionary<Type, Button> _sectionByPage = [];
     private MainViewModel ViewModel { get; }
+    private readonly CardOpeningService _cardOpeningService;
+    public CancellationTokenSource Cts { get; set; } = new();
+    public CancellationToken CancellationToken => Cts.Token;
 
     public MainPage()
     {
         this.InitializeComponent();
         ViewModel = App.Services.GetRequiredService<MainViewModel>();
+        _cardOpeningService = App.Services.GetRequiredService<CardOpeningService>();
         BuildMenu();
         ContentFrame.Navigated += OnContentFrameNavigated;
         ContentFrame.Navigate(typeof(MaterialsSplitPage));
@@ -106,6 +111,9 @@ public sealed partial class MainPage : Page
 
     private void OnContentFrameNavigated(object sender, NavigationEventArgs e)
     {
+        Cts.Cancel();
+        Cts = new();
+
         ContentFrame.BackStack.Clear();
         ContentFrame.ForwardStack.Clear();
 
@@ -136,10 +144,7 @@ public sealed partial class MainPage : Page
                 XamlRoot = XamlRoot
             };
 
-            if (!await dialog.ViewModel.LoadAsync(0))
-                return;
-
-            await dialog.ShowAsync();
+            await _cardOpeningService.ShowAsync(dialog, cancellationToken => dialog.ViewModel.LoadAsync(0, cancellationToken: cancellationToken), CancellationToken);
         }
         catch (Exception ex)
         {
@@ -159,10 +164,7 @@ public sealed partial class MainPage : Page
                 XamlRoot = XamlRoot
             };
 
-            if (!await dialog.ViewModel.LoadAsync(0))
-                return;
-
-            await dialog.ShowAsync();
+            await _cardOpeningService.ShowAsync(dialog, cancellationToken => dialog.ViewModel.LoadAsync(0, cancellationToken: cancellationToken), CancellationToken);
         }
         catch (Exception ex)
         {
@@ -182,10 +184,7 @@ public sealed partial class MainPage : Page
                 XamlRoot = XamlRoot
             };
 
-            if (!await dialog.ViewModel.LoadAsync(0))
-                return;
-
-            await dialog.ShowAsync();
+            await _cardOpeningService.ShowAsync(dialog, cancellationToken => dialog.ViewModel.LoadAsync(0, cancellationToken: cancellationToken), CancellationToken);
 
             if (dialog.RequestedMaterialId is { } requestedMaterialId)
             {
@@ -194,8 +193,9 @@ public sealed partial class MainPage : Page
                     XamlRoot = XamlRoot
                 };
 
-                if (await requestDialog.ViewModel.LoadAsync(0, requestedMaterialId))
-                    await requestDialog.ShowAsync();
+                await _cardOpeningService.ShowAsync(requestDialog, 
+                    cancellationToken => requestDialog.ViewModel.LoadAsync(0, requestedMaterialId, cancellationToken: cancellationToken), 
+                    CancellationToken);
             }
         }
         catch (Exception ex)
@@ -216,10 +216,7 @@ public sealed partial class MainPage : Page
                 XamlRoot = XamlRoot
             };
 
-            if (!await dialog.ViewModel.LoadAsync(0))
-                return;
-
-            await dialog.ShowAsync();
+            await _cardOpeningService.ShowAsync(dialog, cancellationToken => dialog.ViewModel.LoadAsync(0, cancellationToken: cancellationToken), CancellationToken);
         }
         catch (Exception ex)
         {

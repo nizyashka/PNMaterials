@@ -66,14 +66,14 @@ public partial class UserCardViewModel : ViewModelBase
         _loginInfoProvider = loginInfoProvider;
     }
 
-    public async Task<bool> LoadAsync(int id)
+    public async Task<bool> LoadAsync(int id, CancellationToken cancellationToken = default)
     {
         bool loaded = false;
         Id = id;
 
         await RunAsync($"Загрузка пользователя {id}", async () =>
         {
-            List<string> allRoles = await _usersApiClient.GetAllRoles();
+            List<string> allRoles = await _usersApiClient.GetAllRoles(cancellationToken);
 
             if (id == 0)
             {
@@ -93,7 +93,7 @@ public partial class UserCardViewModel : ViewModelBase
 
             IsEditMode = false;
 
-            UserDto user = await _usersApiClient.GetUserByIdAsync(id);
+            UserDto user = await _usersApiClient.GetUserByIdAsync(id, cancellationToken);
 
             Username = user.Username;
             FirstName = user.FirstName;
@@ -111,7 +111,7 @@ public partial class UserCardViewModel : ViewModelBase
             }
 
             loaded = true;
-        });
+        }, cancellationToken);
 
         return loaded;
     }

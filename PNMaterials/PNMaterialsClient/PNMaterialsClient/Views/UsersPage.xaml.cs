@@ -1,3 +1,4 @@
+using PNMaterialsClient.Services;
 using PNMaterialsClient.ViewModels;
 using PNMaterialsClient.Views.Dialogs;
 using PNMaterialsClient.Views.Interfaces;
@@ -9,6 +10,10 @@ namespace PNMaterialsClient.Views;
 public sealed partial class UsersPage : Page, IRefreshablePage
 {
     public UsersViewModel ViewModel { get; }
+    private readonly CardOpeningService _cardOpeningService;
+
+    public CancellationTokenSource Cts { get; set; } = new();
+    public CancellationToken CancellationToken => Cts.Token;
 
     public Predicate<TableViewConditionalCellStyleContext> IsBlockedUser { get; } =
         context => context.DataItem is UserDto { IsBlocked: true };
@@ -17,6 +22,7 @@ public sealed partial class UsersPage : Page, IRefreshablePage
     {
         this.InitializeComponent();
         ViewModel = App.Services.GetRequiredService<UsersViewModel>();
+        _cardOpeningService = App.Services.GetRequiredService<CardOpeningService>();
         Loaded += OnLoaded;
     }
 
@@ -24,6 +30,18 @@ public sealed partial class UsersPage : Page, IRefreshablePage
     {
         Loaded -= OnLoaded;
         await ViewModel.LoadAsync();
+    }
+
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        Cts = new();
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        base.OnNavigatedFrom(e);
+        Cts.Cancel();
     }
 
     public async Task RefreshAsync()
@@ -46,10 +64,7 @@ public sealed partial class UsersPage : Page, IRefreshablePage
                 XamlRoot = XamlRoot
             };
 
-            if (!await dialog.ViewModel.LoadAsync(id))
-                return;
-
-            await dialog.ShowAsync();
+            await _cardOpeningService.ShowAsync(dialog, cancellationToken => dialog.ViewModel.LoadAsync(id, cancellationToken), CancellationToken);
         }
         catch (Exception ex)
         {

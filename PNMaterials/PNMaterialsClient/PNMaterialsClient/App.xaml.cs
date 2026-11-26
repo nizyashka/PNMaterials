@@ -162,6 +162,7 @@ public partial class App : Application
         services.AddSingleton<MessagesService>();
         services.AddSingleton<LoadingService>();
         services.AddSingleton<LoginInfoProvider>();
+        services.AddSingleton<CardOpeningService>();
 
         Services = services.BuildServiceProvider(new ServiceProviderOptions
         {

@@ -44,13 +44,13 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
         ? "Новая заявка"
         : $"{Number} — заявка на закупку";
 
-    public async Task<bool> LoadAsync(int id, int? materialId = null)
+    public async Task<bool> LoadAsync(int id, int? materialId = null, CancellationToken cancellationToken = default)
     {
         bool loaded = false;
 
         await RunAsync($"Загрузка заявки {id}", async () =>
         {
-            await LoadMaterialsAsync();
+            await LoadMaterialsAsync(cancellationToken);
 
             if (id == 0)
             {
@@ -74,7 +74,7 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
                 return;
             }
 
-            var request = await _api.GetPurchaseRequestAsync(id);
+            var request = await _api.GetPurchaseRequestAsync(id, cancellationToken);
 
             if (request is null)
             {
@@ -86,15 +86,15 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
             IsEditMode = false;
 
             loaded = true;
-        });
+        }, cancellationToken);
 
         return loaded;
     }
 
-    private async Task LoadMaterialsAsync()
+    private async Task LoadMaterialsAsync(CancellationToken cancellationToken = default)
     {
         Materials.Clear();
-        foreach (var m in await _api.GetMaterialsAsync(new MaterialFilterDto()))
+        foreach (var m in await _api.GetMaterialsAsync(new MaterialFilterDto(), cancellationToken))
             Materials.Add(m);
     }
 

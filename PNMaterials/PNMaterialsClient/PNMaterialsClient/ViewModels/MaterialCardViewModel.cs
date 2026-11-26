@@ -58,13 +58,13 @@ public partial class MaterialCardViewModel : ViewModelBase
         _api = api;
     }
 
-    public async Task<bool> LoadAsync(int id)
+    public async Task<bool> LoadAsync(int id, CancellationToken cancellationToken = default)
     {
         bool loaded = false;
 
         await RunAsync($"Загрузка материала {id}", async () =>
         {
-            await LoadReferencesAsync();
+            await LoadReferencesAsync(cancellationToken);
 
             if (id == 0)
             {
@@ -82,7 +82,7 @@ public partial class MaterialCardViewModel : ViewModelBase
                 return;
             }
 
-            var material = await _api.GetMaterialAsync(id);
+            var material = await _api.GetMaterialAsync(id, cancellationToken);
 
             if (material is null)
             {
@@ -101,19 +101,19 @@ public partial class MaterialCardViewModel : ViewModelBase
             AuditInfo = material.Audit;
 
             loaded = true;
-        });
+        }, cancellationToken);
 
         return loaded;
     }
 
-    private async Task LoadReferencesAsync()
+    private async Task LoadReferencesAsync(CancellationToken cancellationToken = default)
     {
         Units.Clear();
-        foreach (var u in await _api.GetUnitsAsync())
+        foreach (var u in await _api.GetUnitsAsync(cancellationToken))
             Units.Add(u);
 
         Groups.Clear();
-        foreach (var g in await _api.GetMaterialGroupsAsync())
+        foreach (var g in await _api.GetMaterialGroupsAsync(cancellationToken))
             Groups.Add(g);
     }
 

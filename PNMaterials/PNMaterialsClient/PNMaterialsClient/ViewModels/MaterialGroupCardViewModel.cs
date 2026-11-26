@@ -7,11 +7,6 @@ public partial class MaterialGroupCardViewModel : ViewModelBase
 {
     private readonly ApiClient _api;
 
-    public MaterialGroupCardViewModel(ApiClient api, ILogger<MaterialGroupCardViewModel> logger, AuthService authService) : base(logger, authService)
-    {
-        _api = api;
-    }
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Header))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
@@ -34,7 +29,12 @@ public partial class MaterialGroupCardViewModel : ViewModelBase
         ? "Новая группа материалов"
         : $"{Id} — {Name}";
 
-    public async Task<bool> LoadAsync(int id)
+    public MaterialGroupCardViewModel(ApiClient api, ILogger<MaterialGroupCardViewModel> logger, AuthService authService) : base(logger, authService)
+    {
+        _api = api;
+    }
+
+    public async Task<bool> LoadAsync(int id, CancellationToken cancellationToken = default)
     {
         bool loaded = false;
 
@@ -49,7 +49,7 @@ public partial class MaterialGroupCardViewModel : ViewModelBase
 
         await RunAsync($"Загрузка группы {id}", async () =>
         {
-            var group = await _api.GetMaterialGroupAsync(id);
+            var group = await _api.GetMaterialGroupAsync(id, cancellationToken);
 
             if (group is null)
             {
@@ -64,7 +64,7 @@ public partial class MaterialGroupCardViewModel : ViewModelBase
             AuditInfo = group.Audit;
 
             loaded = true;
-        });
+        }, cancellationToken);
 
         return loaded;
     }

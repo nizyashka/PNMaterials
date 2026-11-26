@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml.Controls.Primitives;
+using PNMaterialsClient.Services;
 using PNMaterialsClient.ViewModels;
 using PNMaterialsClient.Views.Dialogs;
 using PNMaterialsClient.Views.Interfaces;
@@ -9,8 +10,12 @@ namespace PNMaterialsClient.Views;
 
 public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
 {
+    public CancellationTokenSource Cts { get; set; } = new();
+    public CancellationToken CancellationToken => Cts.Token;
+
     private MaterialGroupsViewModel MaterialGroupsViewModel { get; }
     private MaterialsViewModel MaterialsViewModel { get; }
+    private readonly CardOpeningService _cardOpeningService;
 
     private Predicate<TableViewConditionalCellStyleContext> IsArchivedMaterial { get; } =
         context => context.DataItem is MaterialDto { IsArchived: true };
@@ -23,6 +28,7 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
         this.InitializeComponent();
         MaterialGroupsViewModel = App.Services.GetRequiredService<MaterialGroupsViewModel>();
         MaterialsViewModel = App.Services.GetRequiredService<MaterialsViewModel>();
+        _cardOpeningService = App.Services.GetRequiredService<CardOpeningService>();
         Loaded += OnLoaded;
     }
 
@@ -30,6 +36,18 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
     {
         Loaded -= OnLoaded;
         await MaterialGroupsViewModel.LoadAsync();
+    }
+
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        Cts = new();
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        base.OnNavigatedFrom(e);
+        Cts.Cancel();
     }
 
     //Методы для групп
@@ -71,10 +89,8 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
                 XamlRoot = XamlRoot
             };
 
-            if (!await dialog.ViewModel.LoadAsync(id))
-                return;
+            await _cardOpeningService.ShowAsync(dialog, сancellationToken => dialog.ViewModel.LoadAsync(id, сancellationToken), CancellationToken);
 
-            await dialog.ShowAsync();
             GroupsList.SelectedItem = MaterialGroupsViewModel.Groups.FirstOrDefault(g => g.Id == MaterialsViewModel.GroupId);
         }
         catch (Exception ex)
@@ -99,10 +115,7 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
                 XamlRoot = XamlRoot
             };
 
-            if (!await dialog.ViewModel.LoadAsync(id))
-                return;
-
-            await dialog.ShowAsync();
+            await _cardOpeningService.ShowAsync(dialog, CancellationToken => dialog.ViewModel.LoadAsync(id, CancellationToken), CancellationToken);
 
             if (dialog.RequestedMaterialId is { } requestedMaterialId)
             {
@@ -111,8 +124,7 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
                     XamlRoot = XamlRoot
                 };
 
-                if (await requestDialog.ViewModel.LoadAsync(0, requestedMaterialId))
-                    await requestDialog.ShowAsync();
+                await _cardOpeningService.ShowAsync(requestDialog, CancellationToken => requestDialog.ViewModel.LoadAsync(0, requestedMaterialId, CancellationToken), CancellationToken);
             }
         }
         catch (Exception ex)
