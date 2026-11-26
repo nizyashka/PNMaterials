@@ -55,6 +55,10 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
     {
         if (e.ClickedItem is MaterialGroupDto group)
         {
+            if (MaterialsViewModel.GroupId == group.Id)
+                return;
+
+            MaterialsViewModel.CancelAndResetCst();
             MaterialsViewModel.GroupId = group.Id;
             MaterialsViewModel.NameFilter = null;
             await MaterialsViewModel.LoadAsync();
@@ -77,7 +81,15 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
         ArchiveToggleIcon.Glyph = includeArchived ? "\uED1A" : "\uE890";
 
         MaterialsViewModel.IncludeArchived = includeArchived;
-        MaterialsViewModel.HandleArchive();
+        MaterialsViewModel.CancelAndResetCst();
+        var token = MaterialsViewModel.CancellationToken;
+
+        if (!await MaterialsViewModel.HandleArchiveAsync() && !token.IsCancellationRequested)
+        {
+            ((ToggleButton)sender).IsChecked = !includeArchived;
+            ArchiveToggleIcon.Glyph = !includeArchived ? "\uED1A" : "\uE890";
+            MaterialsViewModel.IncludeArchived = !includeArchived;
+        }
     }
 
     private async Task OpenGroupCardAsync(int id)
@@ -135,17 +147,24 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
 
     public async Task RefreshAsync()
     {
+        MaterialsViewModel.CancelAndResetCst();
+        var token = MaterialsViewModel.CancellationToken;
+
         await MaterialGroupsViewModel.LoadAsync();
 
         GroupsList.SelectedItem = MaterialGroupsViewModel.Groups
             .FirstOrDefault(g => g.Id == MaterialsViewModel.GroupId);
 
-        await MaterialsViewModel.LoadAsync();
+        if (token.IsCancellationRequested)
+            return;
+
+        await MaterialsViewModel.LoadAsync(token);
     }
 
     private async void FindMaterials(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
     {
         MaterialsViewModel.NameFilter = string.IsNullOrWhiteSpace(args.QueryText) ? null : args.QueryText.Trim();
+        MaterialsViewModel.CancelAndResetCst();
 
         await MaterialsViewModel.LoadAsync();
     }
@@ -156,6 +175,7 @@ public sealed partial class MaterialsSplitPage : Page, IRefreshablePage
             return;
 
         MaterialsViewModel.NameFilter = null;
+        MaterialsViewModel.CancelAndResetCst();
         await MaterialsViewModel.LoadAsync();
     }
 }

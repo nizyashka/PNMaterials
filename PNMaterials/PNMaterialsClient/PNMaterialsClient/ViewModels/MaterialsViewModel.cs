@@ -8,6 +8,11 @@ public partial class MaterialsViewModel : ViewModelBase
 {
     private readonly ApiClient _api;
 
+    private (int? GroupId, string? NameFilter)? _loadedFilter;
+
+    public CancellationTokenSource Cts { get; set; } = new();
+    public CancellationToken CancellationToken => Cts.Token;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGroupSelected))]
     private int? _groupId;
@@ -24,58 +29,78 @@ public partial class MaterialsViewModel : ViewModelBase
         _api = api;
     }
 
-    public async Task LoadAsync()
+    public void CancelAndResetCst()
     {
+        Cts.Cancel();
+        Cts = new();
+    }
+
+    public async Task<bool> LoadAsync(CancellationToken cancellationToken = default)
+    {
+        bool loaded = false;
+        var token = cancellationToken == default ? CancellationToken : cancellationToken;
+
         if (GroupId is not { } requestedGroupId)
-            return;
+            return loaded;
+
+        var filter = new MaterialFilterDto
+        {
+            GroupId = requestedGroupId,
+            MaterialName = NameFilter,
+            IncludeArchived = IncludeArchived
+        };
 
         await RunAsync("Загрузка списка материалов", async () =>
         {
-            var materials = await _api.GetMaterialsAsync(new MaterialFilterDto { GroupId = GroupId, IncludeArchived = IncludeArchived, MaterialName = NameFilter });
-
-            if (GroupId != requestedGroupId)
-                return;
+            var materials = await _api.GetMaterialsAsync(filter, token);
 
             Materials.Clear();
-            _cachedArchivedMaterials = IncludeArchived ? new() : null;
 
-            foreach (var m in materials)
-            {
-                Materials.Add(m);
+            foreach (var material in materials)
+                Materials.Add(material);
 
-                if (IncludeArchived && m.IsArchived)
-                    _cachedArchivedMaterials?.Add(m);
-            }
-        });
+            _cachedArchivedMaterials = filter.IncludeArchived
+             ? materials.Where(material => material.IsArchived).ToList()
+             : null;
+
+            _loadedFilter = (filter.GroupId, filter.MaterialName);
+
+            loaded = true;
+        }, token);
+
+        return loaded;
     }
 
-    public async void HandleArchive()
+    public async Task<bool> HandleArchiveAsync()
     {
-        if (IncludeArchived)
-            if (_cachedArchivedMaterials is { } archived)
-            {
-                var sorted = Materials
-                    .Where(material => !material.IsArchived)
-                    .Concat(archived)
-                    .OrderBy(material => material.Code)
-                    .ToList();
+        if (_loadedFilter != (GroupId, NameFilter))
+            return await LoadAsync();
 
-                Materials.Clear();
-
-                foreach (var material in sorted)
-                    Materials.Add(material);
-            }
-            else
-            {
-                await LoadAsync();
-            }
-        else
+        if (!IncludeArchived)
         {
             for (var i = Materials.Count - 1; i >= 0; i--)
             {
                 if (Materials[i].IsArchived)
                     Materials.RemoveAt(i);
             }
+
+            return true;
         }
+
+        if (_cachedArchivedMaterials is not { } archived)
+            return await LoadAsync();
+
+        var sorted = Materials
+            .Where(material => !material.IsArchived)
+            .Concat(archived)
+            .OrderBy(material => material.Code)
+            .ToList();
+
+        Materials.Clear();
+
+        foreach (var material in sorted)
+            Materials.Add(material);
+
+        return true;
     }
 }
