@@ -50,9 +50,9 @@ public class PurchaseRequestsController : ControllerBase
 
     // Одна заявка
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<PurchaseRequestDto>> GetById(int id)
+    public async Task<ActionResult<PurchaseRequestDto>> GetById(int id, CancellationToken cancellationToken = default)
     {
-        var request = await QueryWithIncludes().FirstOrDefaultAsync(r => r.Id == id);
+        var request = await QueryWithIncludes().FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
         if (request is null)
             return NotFound();
 

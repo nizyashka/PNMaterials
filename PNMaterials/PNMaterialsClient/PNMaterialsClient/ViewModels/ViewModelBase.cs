@@ -18,7 +18,7 @@ public abstract partial class ViewModelBase : ObservableObject
         LoadingService = App.Services.GetRequiredService<LoadingService>();
     }
 
-    protected async Task RunAsync(string operation, Func<Task> action)
+    protected async Task RunAsync(string operation, Func<Task> action, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -35,6 +35,7 @@ public abstract partial class ViewModelBase : ObservableObject
             Logger.LogError(ex, "{Operation}: {Kind}, ответ сервера: {StatusCode}", operation, ex.Kind.ToString(), FormatStatusCode(ex));
             MessagesService.ShowError(ex.Message);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { MessagesService.ShowInfo("Запрос был отменен."); }
         catch (Exception ex)
         {
             ReportError(operation, ex);

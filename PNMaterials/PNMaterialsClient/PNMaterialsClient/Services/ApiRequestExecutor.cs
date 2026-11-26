@@ -6,7 +6,7 @@ namespace PNMaterialsClient.Services;
 
 public static class ApiRequestExecutor
 {
-    public static async Task<HttpResponseMessage> SendAsync(Task<HttpResponseMessage> request)
+    public static async Task<HttpResponseMessage> SendAsync(Task<HttpResponseMessage> request, CancellationToken cancellationToken = default)
     {
         HttpResponseMessage response;
 
@@ -19,7 +19,7 @@ public static class ApiRequestExecutor
             throw new ApiException(ApiErrorKind.Network,
                 "Сервер недоступен. Проверьте подключение и повторите попытку.", innerException: ex);
         }
-        catch (TaskCanceledException ex)
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested && ex.InnerException is TimeoutException)
         {
             throw new ApiException(ApiErrorKind.Timeout,
                 "Сервер не ответил вовремя. Повторите попытку позже.", innerException: ex);

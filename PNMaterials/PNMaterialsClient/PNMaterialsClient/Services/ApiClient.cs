@@ -12,17 +12,17 @@ public class ApiClient
         _http = http;
     }
 
-    public async Task<List<MaterialGroupDto>> GetMaterialGroupsAsync()
+    public async Task<List<MaterialGroupDto>> GetMaterialGroupsAsync(CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync("api/materialgroups"));
+        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync("api/materialgroups", cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<List<MaterialGroupDto>>(response) ?? new();
     }
 
-    public async Task<MaterialGroupDto?> GetMaterialGroupAsync(int id)
+    public async Task<MaterialGroupDto?> GetMaterialGroupAsync(int id, CancellationToken cancellationToken = default)
     {
         try
         {
-            var response = await ApiRequestExecutor.SendAsync(_http.GetAsync($"api/materialgroups/{id}"));
+            var response = await ApiRequestExecutor.SendAsync(_http.GetAsync($"api/materialgroups/{id}", cancellationToken), cancellationToken);
             return await ApiRequestExecutor.ReadAsync<MaterialGroupDto>(response);
         }
         catch (ApiException ex) when (ex.Kind == ApiErrorKind.NotFound)
@@ -45,13 +45,13 @@ public class ApiClient
                ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул измененную группу.");
     }
 
-    public async Task<List<UnitDto>> GetUnitsAsync()
+    public async Task<List<UnitDto>> GetUnitsAsync(CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync("api/units"));
+        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync("api/units", cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<List<UnitDto>>(response) ?? new();
     }
 
-    public async Task<List<MaterialDto>> GetMaterialsAsync(MaterialFilterDto filter)
+    public async Task<List<MaterialDto>> GetMaterialsAsync(MaterialFilterDto filter, CancellationToken cancellationToken = default)
     {
         var url = $"api/materials?includeArchived={filter.IncludeArchived}";
 
@@ -61,15 +61,15 @@ public class ApiClient
         if (!string.IsNullOrWhiteSpace(filter.MaterialName))
             url += $"&materialName={Uri.EscapeDataString(filter.MaterialName.Trim())}";
 
-        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync(url));
+        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync(url, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<List<MaterialDto>>(response) ?? new();
     }
 
-    public async Task<MaterialDto?> GetMaterialAsync(int id)
+    public async Task<MaterialDto?> GetMaterialAsync(int id, CancellationToken cancellationToken = default)
     {
         try
         {
-            var response = await ApiRequestExecutor.SendAsync(_http.GetAsync($"api/materials/{id}"));
+            var response = await ApiRequestExecutor.SendAsync(_http.GetAsync($"api/materials/{id}", cancellationToken), cancellationToken);
             return await ApiRequestExecutor.ReadAsync<MaterialDto>(response);
         }
         catch (ApiException ex) when (ex.Kind == ApiErrorKind.NotFound)
@@ -113,11 +113,11 @@ public class ApiClient
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул запрошенные заявки.");
     }
 
-    public async Task<PurchaseRequestDto?> GetPurchaseRequestAsync(int id)
+    public async Task<PurchaseRequestDto?> GetPurchaseRequestAsync(int id, CancellationToken cancellationToken = default)
     {
         try
         {
-            var response = await ApiRequestExecutor.SendAsync(_http.GetAsync($"api/purchaserequests/{id}"));
+            var response = await ApiRequestExecutor.SendAsync(_http.GetAsync($"api/purchaserequests/{id}", cancellationToken), cancellationToken);
             return await ApiRequestExecutor.ReadAsync<PurchaseRequestDto>(response);
         }
         catch (ApiException ex) when (ex.Kind == ApiErrorKind.NotFound)

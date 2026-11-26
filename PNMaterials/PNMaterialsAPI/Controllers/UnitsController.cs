@@ -19,12 +19,12 @@ public class UnitsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<UnitDto>>> GetUnits()
+    public async Task<ActionResult<IEnumerable<UnitDto>>> GetUnits(CancellationToken cancellationToken)
     {
         var units = await _db.Units
             .OrderBy(u => u.Id)
             .Select(u => new UnitDto { Id = u.Id, Name = u.Name })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return Ok(units);
     }

@@ -71,7 +71,7 @@ public class MaterialsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<MaterialDto>>> GetAll([FromQuery] MaterialFilterDto filter)
+    public async Task<ActionResult<IEnumerable<MaterialDto>>> GetAll([FromQuery] MaterialFilterDto filter, CancellationToken cancellationToken)
     {
         var query = _db.Materials.AsQueryable();
 
@@ -87,16 +87,16 @@ public class MaterialsController : ControllerBase
         if (!filter.IncludeArchived)
             query = query.Where(m => !m.IsArchived);
 
-        var materials = await ToDto(query.OrderBy(m => m.Code)).ToListAsync();
+        var materials = await ToDto(query.OrderBy(m => m.Code)).ToListAsync(cancellationToken);
 
         return Ok(materials);
     }
 
     // Один материал по id
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<MaterialDto>> GetById(int id)
+    public async Task<ActionResult<MaterialDto>> GetById(int id, CancellationToken cancellationToken = default)
     {
-        MaterialDto? material = await ToDto(_db.Materials.Where(m => m.Id == id)).FirstOrDefaultAsync();
+        MaterialDto? material = await ToDto(_db.Materials.Where(m => m.Id == id)).FirstOrDefaultAsync(cancellationToken);
 
         if (material is null)
             return NotFound();

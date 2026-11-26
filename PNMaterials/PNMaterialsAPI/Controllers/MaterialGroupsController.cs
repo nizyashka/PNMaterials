@@ -5,6 +5,7 @@ using PNMaterialsContracts;
 using PNMaterialsDomain.Entities;
 using PNMaterialsInfrastructure;
 using System.Security.Claims;
+using System.Threading;
 
 namespace PNMaterialsAPI.Controllers;
 
@@ -49,18 +50,18 @@ public class MaterialGroupsController : ControllerBase
 
     // Список всех групп
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<MaterialGroupDto>>> GetAll()
+    public async Task<ActionResult<IEnumerable<MaterialGroupDto>>> GetAll(CancellationToken cancellationToken)
     {
-        var groups = await ToDto(_db.MaterialGroups.OrderBy(g => g.Name)).ToListAsync();
+        var groups = await ToDto(_db.MaterialGroups.OrderBy(g => g.Name)).ToListAsync(cancellationToken);
 
         return Ok(groups);
     }
 
     // Одна группа по Id
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<MaterialGroupDto>> GetById(int id)
+    public async Task<ActionResult<MaterialGroupDto>> GetById(int id, CancellationToken cancellationToken)
     {
-        var group = await ToDto(_db.MaterialGroups.Where(g => g.Id == id)).SingleOrDefaultAsync();
+        var group = await ToDto(_db.MaterialGroups.Where(g => g.Id == id)).SingleOrDefaultAsync(cancellationToken);
 
         if (group is null)
             return NotFound();

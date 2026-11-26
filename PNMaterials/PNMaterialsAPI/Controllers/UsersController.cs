@@ -100,9 +100,9 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<UserDto>> GetUserById(int id)
+    public async Task<ActionResult<UserDto>> GetUserById(int id, CancellationToken cancellationToken)
     {
-        var user = await _userManager.FindByIdAsync(id.ToString());
+        var user = await _userManager.Users.SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
 
         if (user is null)
             return Problem(detail: "Пользователь не найден.", statusCode: StatusCodes.Status404NotFound);
@@ -304,7 +304,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("roles")]
-    public async Task<ActionResult<List<string>>> GetAllRoles()
+    public ActionResult<List<string>> GetAllRoles()
     {
         return PNRoles.All.ToList();
     }
