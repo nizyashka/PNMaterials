@@ -59,12 +59,12 @@ public class MaterialsController : ControllerBase
     }
 
     // Проверка, что переданные единица и группа реально существуют в БД
-    private async Task<string?> ValidateReferencesAsync(MaterialEditDto dto)
+    private async Task<string?> ValidateReferencesAsync(MaterialEditDto dto, CancellationToken cancellationToken)
     {
-        if (!await _db.Units.AnyAsync(u => u.Id == dto.UnitId))
+        if (!await _db.Units.AnyAsync(u => u.Id == dto.UnitId, cancellationToken))
             return "Указанная единица измерения не найдена.";
 
-        if (!await _db.MaterialGroups.AnyAsync(g => g.Id == dto.GroupId))
+        if (!await _db.MaterialGroups.AnyAsync(g => g.Id == dto.GroupId, cancellationToken))
             return "Указанная группа материалов не найдена.";
 
         return null;
@@ -94,7 +94,7 @@ public class MaterialsController : ControllerBase
 
     // Один материал по id
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<MaterialDto>> GetById(int id, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<MaterialDto>> GetById(int id, CancellationToken cancellationToken)
     {
         MaterialDto? material = await ToDto(_db.Materials.Where(m => m.Id == id)).FirstOrDefaultAsync(cancellationToken);
 
@@ -107,14 +107,14 @@ public class MaterialsController : ControllerBase
     // Создать
     [HttpPost]
     [Authorize(Roles = PNRoles.ReadAndWrite)]
-    public async Task<ActionResult<MaterialDto>> Create(MaterialEditDto dto)
+    public async Task<ActionResult<MaterialDto>> Create(MaterialEditDto dto, CancellationToken cancellationToken)
     {
-        var error = await ValidateReferencesAsync(dto);
+        var error = await ValidateReferencesAsync(dto, cancellationToken);
         if (error is not null)
             return Problem(detail: error, statusCode: StatusCodes.Status400BadRequest);
 
         var name = dto.Name.Trim();
-        if (await _db.Materials.AnyAsync(m => m.Name == name))
+        if (await _db.Materials.AnyAsync(m => m.Name == name, cancellationToken))
             return Problem(detail: "Материал с таким именем уже существует.", statusCode: StatusCodes.Status409Conflict);
 
         if (!int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int id))
@@ -122,7 +122,7 @@ public class MaterialsController : ControllerBase
 
         var material = new Material
         {
-            Code = await _codeGenerator.NextAsync(),
+            Code = await _codeGenerator.NextAsync(cancellationToken),
             Name = name,
             Description = dto.Description,
             UnitId = dto.UnitId,
@@ -131,18 +131,18 @@ public class MaterialsController : ControllerBase
         };
 
         _db.Materials.Add(material);
-        await _db.SaveChangesAsync();
+        await _db.SaveChangesAsync(cancellationToken);
 
-        var result = await ToDto(_db.Materials.Where(m => m.Id == material.Id)).SingleAsync();
+        var result = await ToDto(_db.Materials.Where(m => m.Id == material.Id)).SingleAsync(cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = material.Id }, result);
     }
 
     // Изменить
     [HttpPut("{id:int}")]
     [Authorize(Roles = PNRoles.ReadAndWrite)]
-    public async Task<ActionResult<MaterialDto>> Update(int id, MaterialEditDto dto)
+    public async Task<ActionResult<MaterialDto>> Update(int id, MaterialEditDto dto, CancellationToken cancellationToken)
     {
-        var material = await _db.Materials.FindAsync(id);
+        var material = await _db.Materials.FindAsync(id, cancellationToken);
         if (material is null)
             return NotFound();
 
@@ -151,16 +151,16 @@ public class MaterialsController : ControllerBase
 
         if ((dto.Name.Trim(), dto.Description, dto.UnitId, dto.GroupId) == (material.Name, material.Description, material.UnitId, material.GroupId))
         {
-            var unchangedDto = await ToDto(_db.Materials.Where(m => m.Id == material.Id)).SingleAsync();
+            var unchangedDto = await ToDto(_db.Materials.Where(m => m.Id == material.Id)).SingleAsync(cancellationToken);
             return Ok(unchangedDto);
         }
 
-        var error = await ValidateReferencesAsync(dto);
+        var error = await ValidateReferencesAsync(dto, cancellationToken);
         if (error is not null)
             return Problem(detail: error, statusCode: StatusCodes.Status400BadRequest);
 
         var name = dto.Name.Trim();
-        if (await _db.Materials.AnyAsync(m => m.Name == name && m.Id != id))
+        if (await _db.Materials.AnyAsync(m => m.Name == name && m.Id != id, cancellationToken))
             return Problem(detail: "Материал с таким именем уже существует.", statusCode: StatusCodes.Status409Conflict);
 
         if (!int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int userId))
@@ -172,8 +172,8 @@ public class MaterialsController : ControllerBase
         material.GroupId = dto.GroupId;
         material.Audit = material.Audit with { EditedByUserId = userId, EditedAt = DateTime.Now };
 
-        await _db.SaveChangesAsync();
-        var materialDto = await ToDto(_db.Materials.Where(m => m.Id == material.Id)).SingleAsync();
+        await _db.SaveChangesAsync(cancellationToken);
+        var materialDto = await ToDto(_db.Materials.Where(m => m.Id == material.Id)).SingleAsync(cancellationToken);
 
         return Ok(materialDto);
     }
@@ -181,16 +181,16 @@ public class MaterialsController : ControllerBase
     //Поместить материал в архив
     [HttpPost("{id:int}/archive")]
     [Authorize(Roles = PNRoles.ReadAndWrite)]
-    public async Task<ActionResult<MaterialDto>> Archive(int id)
+    public async Task<ActionResult<MaterialDto>> Archive(int id, CancellationToken cancellationToken)
     {
-        var material = await _db.Materials.FindAsync(id);
+        var material = await _db.Materials.FindAsync(id, cancellationToken);
         if (material is null)
             return NotFound();
 
         if (material.IsArchived)
-            return await GetById(id);
+            return await GetById(id, cancellationToken);
 
-        var usedInRequests = await _db.PurchaseRequestItems.AnyAsync(i => i.MaterialId == id);
+        var usedInRequests = await _db.PurchaseRequestItems.AnyAsync(i => i.MaterialId == id, cancellationToken);
         if (usedInRequests)
             return Problem(detail: "Нельзя архивировать материал: он используется в заявках.", statusCode: StatusCodes.Status409Conflict);
 
@@ -200,8 +200,8 @@ public class MaterialsController : ControllerBase
         material.IsArchived = true;
         material.Audit = material.Audit with { EditedByUserId = userId, EditedAt = DateTime.Now };
 
-        await _db.SaveChangesAsync();
-        var materialDto = await ToDto(_db.Materials.Where(m => m.Id == material.Id)).SingleAsync();
+        await _db.SaveChangesAsync(cancellationToken);
+        var materialDto = await ToDto(_db.Materials.Where(m => m.Id == material.Id)).SingleAsync(cancellationToken);
 
         return Ok(materialDto);
     }
@@ -209,14 +209,14 @@ public class MaterialsController : ControllerBase
     //Восстановить материал из архива
     [HttpPost("{id:int}/restore")]
     [Authorize(Roles = PNRoles.ReadAndWrite)]
-    public async Task<ActionResult<MaterialDto>> Restore(int id)
+    public async Task<ActionResult<MaterialDto>> Restore(int id, CancellationToken cancellationToken)
     {
-        var material = await _db.Materials.FindAsync(id);
+        var material = await _db.Materials.FindAsync(id, cancellationToken);
         if (material is null)
             return NotFound();
 
         if (!material.IsArchived)
-            return await GetById(id);
+            return await GetById(id, cancellationToken);
 
         if (!int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int userId))
             return Problem(detail: "Ошибка получения Id пользователя, пытавшегося восстановить материал из архива.", statusCode: StatusCodes.Status500InternalServerError);
@@ -224,8 +224,8 @@ public class MaterialsController : ControllerBase
         material.IsArchived = false;
         material.Audit = material.Audit with { EditedByUserId = userId, EditedAt = DateTime.Now };
 
-        await _db.SaveChangesAsync();
-        var materialDto = await ToDto(_db.Materials.Where(m => m.Id == material.Id)).SingleAsync();
+        await _db.SaveChangesAsync(cancellationToken);
+        var materialDto = await ToDto(_db.Materials.Where(m => m.Id == material.Id)).SingleAsync(cancellationToken);
 
         return Ok(materialDto);
     }

@@ -26,21 +26,21 @@ public class PurchaseRequestsController : ControllerBase
 
     // Список заявок
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<PurchaseRequestDto>>> GetAll()
+    public async Task<ActionResult<IEnumerable<PurchaseRequestDto>>> GetAll(CancellationToken cancellationToken = default)
     {
         var requests = await QueryWithIncludes()
             .OrderByDescending(r => r.CreatedAt)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return Ok(requests.Select(ToDto).ToList());
     }
 
     [HttpPost("by-ids")]
-    public async Task<ActionResult<IEnumerable<PurchaseRequestDto>>> GetListById(IEnumerable<int> ids)
+    public async Task<ActionResult<IEnumerable<PurchaseRequestDto>>> GetListById(IEnumerable<int> ids, CancellationToken cancellationToken)
     {
         var requestedIds = ids.Distinct().ToArray();
 
-        var requests = await QueryWithIncludes().Where(request => requestedIds.Contains(request.Id)).OrderBy(r => r.Number).ToListAsync();
+        var requests = await QueryWithIncludes().Where(request => requestedIds.Contains(request.Id)).OrderBy(r => r.Number).ToListAsync(cancellationToken);
 
         if (requests.Count != requestedIds.Length)
             return NotFound();
@@ -62,14 +62,14 @@ public class PurchaseRequestsController : ControllerBase
     // Создать заявку
     [HttpPost]
     [Authorize(Roles = PNRoles.ReadAndWrite)]
-    public async Task<ActionResult<PurchaseRequestDto>> Create(PurchaseRequestEditDto dto)
+    public async Task<ActionResult<PurchaseRequestDto>> Create(PurchaseRequestEditDto dto, CancellationToken cancellationToken)
     {
         var deliveryDate = dto.DeliveryDate?.Date ?? DateTime.Today.AddMonths(1);
 
         if (deliveryDate < DateTime.Today)
             return Problem(detail: "Дата поставки не может быть в прошлом.", statusCode: StatusCodes.Status400BadRequest);
 
-        var error = await ValidateItemsAsync(dto.Items);
+        var error = await ValidateItemsAsync(dto.Items, cancellationToken);
         if (error is not null)
             return Problem(detail: error, statusCode: StatusCodes.Status400BadRequest);
 
@@ -78,7 +78,7 @@ public class PurchaseRequestsController : ControllerBase
 
         var request = new PurchaseRequest
         {
-            Number = await _numberGenerator.NextAsync(),
+            Number = await _numberGenerator.NextAsync(cancellationToken),
             CreatedAt = DateTime.Now,
             DeliveryDate = deliveryDate,
             Status = RequestStatus.Created,
@@ -96,20 +96,20 @@ public class PurchaseRequestsController : ControllerBase
         };
 
         _db.PurchaseRequests.Add(request);
-        await _db.SaveChangesAsync();
+        await _db.SaveChangesAsync(cancellationToken);
 
-        var created = await QueryWithIncludes().FirstAsync(r => r.Id == request.Id);
+        var created = await QueryWithIncludes().FirstAsync(r => r.Id == request.Id, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = request.Id }, ToDto(created));
     }
 
     // Изменить заявку (дата поставки и состав позиций)
     [HttpPut("{id:int}")]
     [Authorize(Roles = PNRoles.ReadAndWrite)]
-    public async Task<ActionResult<PurchaseRequestDto>> Update(int id, PurchaseRequestEditDto dto)
+    public async Task<ActionResult<PurchaseRequestDto>> Update(int id, PurchaseRequestEditDto dto, CancellationToken cancellationToken)
     {
         var request = await _db.PurchaseRequests
             .Include(r => r.Items)
-            .FirstOrDefaultAsync(r => r.Id == id);
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
         if (request is null)
             return NotFound();
@@ -131,12 +131,12 @@ public class PurchaseRequestsController : ControllerBase
         var itemsChanged = !currentItems.SequenceEqual(incomingItems);
 
         if (deliveryDate == request.DeliveryDate.Date && !itemsChanged)
-            return await GetById(id);
+            return await GetById(id, cancellationToken);
 
         if (deliveryDate < DateTime.Today)
             return Problem(detail: "Дата поставки не может быть в прошлом.", statusCode: StatusCodes.Status400BadRequest);
 
-        var error = await ValidateItemsAsync(dto.Items);
+        var error = await ValidateItemsAsync(dto.Items, cancellationToken);
         if (error is not null)
             return Problem(detail: error, statusCode: StatusCodes.Status400BadRequest);
 
@@ -161,18 +161,18 @@ public class PurchaseRequestsController : ControllerBase
 
         request.Audit = request.Audit with { EditedByUserId = userId, EditedAt = DateTime.Now };
 
-        await _db.SaveChangesAsync();
+        await _db.SaveChangesAsync(cancellationToken);
 
-        var updated = await QueryWithIncludes().FirstAsync(r => r.Id == id);
+        var updated = await QueryWithIncludes().FirstAsync(r => r.Id == id, cancellationToken);
         return Ok(ToDto(updated));
     }
 
     // Сменить статус
     [HttpPost("{id:int}/status")]
     [Authorize(Roles = PNRoles.ReadAndWrite)]
-    public async Task<ActionResult<PurchaseRequestDto>> ChangeStatus(int id, RequestStatusChangeDto dto)
+    public async Task<ActionResult<PurchaseRequestDto>> ChangeStatus(int id, RequestStatusChangeDto dto, CancellationToken cancellationToken)
     {
-        var request = await _db.PurchaseRequests.FindAsync(id);
+        var request = await _db.PurchaseRequests.FindAsync(id, cancellationToken);
         if (request is null)
             return NotFound();
 
@@ -192,15 +192,15 @@ public class PurchaseRequestsController : ControllerBase
         request.Status = target;
         request.Audit = request.Audit with { EditedByUserId = userId, EditedAt = DateTime.Now };
 
-        await _db.SaveChangesAsync();
+        await _db.SaveChangesAsync(cancellationToken);
 
-        var updated = await QueryWithIncludes().FirstAsync(r => r.Id == id);
+        var updated = await QueryWithIncludes().FirstAsync(r => r.Id == id, cancellationToken);
         return Ok(ToDto(updated));
     }
 
     [HttpGet("statuses")]
     public ActionResult<IEnumerable<RequestStatusDto>> GetStatuses()
-    => Ok(Enum.GetValues<RequestStatus>().Select(ToStatusDto).ToList());
+        => Ok(Enum.GetValues<RequestStatus>().Select(ToStatusDto).ToList());
 
     // Вспомогательные методы
 
@@ -211,7 +211,7 @@ public class PurchaseRequestsController : ControllerBase
                 .ThenInclude(i => i.Material)
                     .ThenInclude(m => m.Unit);
 
-    private async Task<string?> ValidateItemsAsync(List<PurchaseRequestItemEditDto> items)
+    private async Task<string?> ValidateItemsAsync(List<PurchaseRequestItemEditDto> items, CancellationToken cancellationToken)
     {
         if (items.Count == 0)
             return "Заявка должна содержать хотя бы одну позицию.";
@@ -221,7 +221,7 @@ public class PurchaseRequestsController : ControllerBase
         var materials = await _db.Materials
             .Where(m => ids.Contains(m.Id))
             .Select(m => new { m.Id, m.Name, UnitName = m.Unit.Name, m.Unit.AllowsFractions, m.IsArchived })
-            .ToDictionaryAsync(m => m.Id);
+            .ToDictionaryAsync(m => m.Id, cancellationToken);
 
         var missing = ids.Where(id => !materials.ContainsKey(id)).ToList();
         if (missing.Count > 0)

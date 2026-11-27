@@ -72,10 +72,10 @@ public class MaterialGroupsController : ControllerBase
     // Создать
     [HttpPost]
     [Authorize(Roles = PNRoles.ReadAndWrite)]
-    public async Task<ActionResult<MaterialGroupDto>> Create(MaterialGroupEditDto dto)
+    public async Task<ActionResult<MaterialGroupDto>> Create(MaterialGroupEditDto dto, CancellationToken cancellationToken)
     {
         var name = dto.Name.Trim();
-        if (await _db.MaterialGroups.AnyAsync(g => g.Name == name))
+        if (await _db.MaterialGroups.AnyAsync(g => g.Name == name, cancellationToken))
             return Problem(detail: "Группа материалов с таким именем уже существует.", statusCode: StatusCodes.Status409Conflict);
 
         if (!int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int id))
@@ -93,9 +93,9 @@ public class MaterialGroupsController : ControllerBase
         };
 
         _db.MaterialGroups.Add(group);
-        await _db.SaveChangesAsync();
+        await _db.SaveChangesAsync(cancellationToken);
 
-        var result = await ToDto(_db.MaterialGroups.Where(g => g.Id == group.Id)).SingleAsync();
+        var result = await ToDto(_db.MaterialGroups.Where(g => g.Id == group.Id)).SingleAsync(cancellationToken);
 
         return CreatedAtAction(nameof(GetById), new { id = group.Id }, result);
     }
@@ -103,20 +103,20 @@ public class MaterialGroupsController : ControllerBase
     // Изменить
     [HttpPut("{id:int}")]
     [Authorize(Roles = PNRoles.ReadAndWrite)]
-    public async Task<ActionResult<MaterialGroupDto>> Update(int id, MaterialGroupEditDto dto)
+    public async Task<ActionResult<MaterialGroupDto>> Update(int id, MaterialGroupEditDto dto, CancellationToken cancellationToken)
     {
-        var group = await _db.MaterialGroups.FindAsync(id);
+        var group = await _db.MaterialGroups.FindAsync(id, cancellationToken);
         if (group is null)
             return NotFound();
 
         var name = dto.Name.Trim();
         if ((name, dto.Description) == (group.Name, group.Description))
         {
-            var unchangedGroup = await ToDto(_db.MaterialGroups.Where(g => g.Id == group.Id)).SingleAsync();
+            var unchangedGroup = await ToDto(_db.MaterialGroups.Where(g => g.Id == group.Id)).SingleAsync(cancellationToken);
             return Ok(unchangedGroup);
         }
 
-        if (await _db.MaterialGroups.AnyAsync(g => g.Name == name && g.Id != id))
+        if (await _db.MaterialGroups.AnyAsync(g => g.Name == name && g.Id != id, cancellationToken))
             return Problem(detail: "Группа материалов с таким именем уже существует.", statusCode: StatusCodes.Status409Conflict);
 
         if (!int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int userId))
@@ -126,8 +126,8 @@ public class MaterialGroupsController : ControllerBase
         group.Description = dto.Description;
         group.Audit = group.Audit with { EditedByUserId = userId, EditedAt = DateTime.Now };
 
-        await _db.SaveChangesAsync();
-        var result = await ToDto(_db.MaterialGroups.Where(g => g.Id == group.Id)).SingleAsync();
+        await _db.SaveChangesAsync(cancellationToken);
+        var result = await ToDto(_db.MaterialGroups.Where(g => g.Id == group.Id)).SingleAsync(cancellationToken);
 
         return Ok(result);
     }

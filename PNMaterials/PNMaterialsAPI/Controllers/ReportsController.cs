@@ -22,7 +22,7 @@ public class ReportsController : ControllerBase
 
     // Отчёт по заявкам на закупку
     [HttpPost("purchase-requests")]
-    public async Task<ActionResult<IEnumerable<PurchaseRequestReportRowDto>>> PurchaseRequests(PurchaseRequestReportFilterDto filter)
+    public async Task<ActionResult<IEnumerable<PurchaseRequestReportRowDto>>> PurchaseRequests(PurchaseRequestReportFilterDto filter, CancellationToken cancellationToken)
     {
         IQueryable<PurchaseRequest> query = _db.PurchaseRequests.AsNoTracking();
 
@@ -83,7 +83,7 @@ public class ReportsController : ControllerBase
         var rows = await query
             .OrderBy(r => r.Number)
             .Select(r => new { r.Id, r.Number, r.DeliveryDate, r.Status })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         var result = rows.Select(r => new PurchaseRequestReportRowDto
         {

@@ -34,6 +34,7 @@ try
         options.Password.RequiredUniqueChars = 0;
     })
         .AddSignInManager()
+        .AddUserManager<AspNetUserManager<PNUser>>()
         .AddRoles<IdentityRole<int>>()
         .AddDefaultTokenProviders()
         .AddEntityFrameworkStores<AppDbContext>();

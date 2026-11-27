@@ -56,7 +56,7 @@ public class UsersController : ControllerBase
         throw new InvalidOperationException($"{operation}: {details}");
     }
 
-    private async Task<UserDto> ToDto(PNUser user)
+    private async Task<UserDto> ToDto(PNUser user, CancellationToken cancellationToken)
         => new UserDto
         {
             Id = user.Id,
@@ -68,32 +68,32 @@ public class UsersController : ControllerBase
             Roles = (await _userManager.GetRolesAsync(user)).ToList(),
             Audit = new AuditInfoDto
             {
-                CreatedByDisplayName = user.Audit.CreatedByUserId == null ? "Система" : _db.Users
+                CreatedByDisplayName = user.Audit.CreatedByUserId == null ? "Система" : await _db.Users
                     .Where(u => u.Id == user.Audit.CreatedByUserId)
                     .Select(u => u.LastName + " " + u.FirstName)
-                    .FirstOrDefault() ?? "Пользователь не найден",
+                    .FirstOrDefaultAsync(cancellationToken) ?? "Пользователь не найден",
 
                 CreatedAt = user.Audit.CreatedAt,
 
-                EditedByDisplayName = _db.Users
+                EditedByDisplayName = await _db.Users
                     .Where(u => u.Id == user.Audit.EditedByUserId)
                     .Select(u => u.LastName + " " + u.FirstName)
-                    .FirstOrDefault(),
+                    .FirstOrDefaultAsync(cancellationToken),
 
                 EditedAt = user.Audit.EditedAt
             }
         };
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<UserDto>>> GetAll()
+    public async Task<ActionResult<IEnumerable<UserDto>>> GetAll(CancellationToken cancellationToken)
     {
         List<UserDto> users = new List<UserDto>();
 
-        var dbUsers = await _userManager.Users.ToListAsync();
+        var dbUsers = await _userManager.Users.ToListAsync(cancellationToken);
 
         foreach (var user in dbUsers)
         {
-            users.Add(await ToDto(user));
+            users.Add(await ToDto(user, cancellationToken));
         }
 
         return users;
@@ -107,13 +107,13 @@ public class UsersController : ControllerBase
         if (user is null)
             return Problem(detail: "Пользователь не найден.", statusCode: StatusCodes.Status404NotFound);
 
-        UserDto userDto = await ToDto(user);
+        UserDto userDto = await ToDto(user, cancellationToken);
 
         return Ok(userDto);
     }
 
     [HttpPost]
-    public async Task<ActionResult<UserDto>> CreateUser(CreateUserDto dto)
+    public async Task<ActionResult<UserDto>> CreateUser(CreateUserDto dto, CancellationToken cancellationToken)
     {
         if (!dto.Roles.All(x => PNRoles.All.Contains(x)))
             return Problem(detail: "Попытка добавить пользователю несуществующую роль.", statusCode: StatusCodes.Status400BadRequest);
@@ -130,7 +130,7 @@ public class UsersController : ControllerBase
             Audit = new AuditInfo { CreatedByUserId = userId, CreatedAt = DateTime.Now }
         };
 
-        await using var transaction = await _db.Database.BeginTransactionAsync();
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
         var userResult = EnsureSuccess(await _userManager.CreateAsync(user, dto.Password), "Создание пользователя");
 
@@ -145,18 +145,17 @@ public class UsersController : ControllerBase
                 return roleResult;
         }
 
-        UserDto userDto = await ToDto(user);
+        UserDto userDto = await ToDto(user, cancellationToken);
 
-        await transaction.CommitAsync();
+        await transaction.CommitAsync(cancellationToken);
 
         return Ok(userDto);
     }
 
     [HttpPut("{id:int}")]
-    public async Task<ActionResult<UserDto>> EditUser(int id, UserEditDto dto)
+    public async Task<ActionResult<UserDto>> EditUser(int id, UserEditDto dto, CancellationToken cancellationToken)
     {
-        await using var transaction = await _db.Database.BeginTransactionAsync();
-
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         var user = await _userManager.FindByIdAsync(id.ToString());
 
         if (user is null)
@@ -183,7 +182,7 @@ public class UsersController : ControllerBase
         var rolesChanged = addedRoles.Length > 0 || removedRoles.Length > 0;
 
         if (!profileChanged && !rolesChanged && string.IsNullOrWhiteSpace(dto.Password))
-            return Ok(await ToDto(user));
+            return Ok(await ToDto(user, cancellationToken));
 
         if (!int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int userId))
             return Problem(detail: "Ошибка получения Id пользователя, пытавшегося изменить пользователя.", statusCode: StatusCodes.Status500InternalServerError);
@@ -231,15 +230,15 @@ public class UsersController : ControllerBase
                 return removeResult;
         }
 
-        UserDto userDto = await ToDto(user);
+        UserDto userDto = await ToDto(user, cancellationToken);
 
-        await transaction.CommitAsync();
+        await transaction.CommitAsync(cancellationToken);
 
         return Ok(userDto);
     }
 
     [HttpPut("{id:int}/block")]
-    public async Task<ActionResult<UserDto>> BlockUser(int id)
+    public async Task<ActionResult<UserDto>> BlockUser(int id, CancellationToken cancellationToken)
     {
         var user = await _userManager.FindByIdAsync(id.ToString());
 
@@ -248,7 +247,7 @@ public class UsersController : ControllerBase
 
         if (user.IsBlocked)
         {
-            UserDto unchangedUserDto = await ToDto(user);
+            UserDto unchangedUserDto = await ToDto(user, cancellationToken);
             return Ok(unchangedUserDto);
         }
 
@@ -268,13 +267,13 @@ public class UsersController : ControllerBase
         if (result != null)
             return result;
 
-        UserDto userDto = await ToDto(user);
+        UserDto userDto = await ToDto(user, cancellationToken);
 
         return Ok(userDto);
     }
 
     [HttpPut("{id:int}/unblock")]
-    public async Task<ActionResult<UserDto>> UnblockUser(int id)
+    public async Task<ActionResult<UserDto>> UnblockUser(int id, CancellationToken cancellationToken)
     {
         var user = await _userManager.FindByIdAsync(id.ToString());
 
@@ -283,7 +282,7 @@ public class UsersController : ControllerBase
 
         if (!user.IsBlocked)
         {
-            UserDto unchangedUserDto = await ToDto(user);
+            UserDto unchangedUserDto = await ToDto(user, cancellationToken);
             return Ok(unchangedUserDto);
         }
 
@@ -298,7 +297,7 @@ public class UsersController : ControllerBase
         if (result != null)
             return result;
 
-        UserDto userDto = await ToDto(user);
+        UserDto userDto = await ToDto(user, cancellationToken);
 
         return Ok(userDto);
     }
