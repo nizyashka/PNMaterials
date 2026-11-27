@@ -100,11 +100,7 @@ public sealed partial class MainPage : Page
 
     private async void OnRefreshButtonClick(object sender, RoutedEventArgs e)
     {
-        await RefreshCurrentPageAsync();
-    }
 
-    private async Task RefreshCurrentPageAsync()
-    {
         if (ContentFrame.Content is IRefreshablePage page)
             await page.RefreshAsync();
     }
