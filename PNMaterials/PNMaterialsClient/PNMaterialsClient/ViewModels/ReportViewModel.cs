@@ -11,10 +11,8 @@ public partial class ReportViewModel : ViewModelBase
 {
     private readonly ApiClient _api;
 
-    public ReportViewModel(ApiClient api, ILogger<ReportViewModel> logger, AuthService authService) : base(logger, authService)
-    {
-        _api = api;
-    }
+    private CancellationTokenSource _cts = new();
+    private CancellationToken _cancellationToken => _cts.Token;
 
     [ObservableProperty]
     private string _requestNumbersText = string.Empty;
@@ -55,6 +53,11 @@ public partial class ReportViewModel : ViewModelBase
         }
     }
 
+    public ReportViewModel(ApiClient api, ILogger<ReportViewModel> logger, AuthService authService) : base(logger, authService)
+    {
+        _api = api;
+    }
+
     public void RefreshStatusesSummary() => OnPropertyChanged(nameof(StatusesSummary));
 
     public async Task LoadAsync()
@@ -72,6 +75,9 @@ public partial class ReportViewModel : ViewModelBase
     [RelayCommand]
     public async Task SearchAsync()
     {
+        _cts.Cancel();
+        _cts = new();
+
         await RunAsync("Построение отчёта", async () =>
         {
             var filter = new PurchaseRequestReportFilterDto
@@ -85,7 +91,7 @@ public partial class ReportViewModel : ViewModelBase
                 StatusNotEqual = StatusNotEqual
             };
 
-            var rows = await _api.GetPurchaseRequestReportAsync(filter);
+            var rows = await _api.GetPurchaseRequestReportAsync(filter, _cancellationToken);
 
             HasReportResult = true;
 
@@ -95,7 +101,7 @@ public partial class ReportViewModel : ViewModelBase
 
             if (Rows.Count == 0)
                 MessagesService.ShowInfo("Заявок по заданным критериям не найдено.");
-        });
+        }, _cancellationToken);
     }
 
     [RelayCommand]
@@ -133,7 +139,7 @@ public partial class ReportViewModel : ViewModelBase
 
             await RunAsync("Загрузка заявок для выгрузки.", async () =>
             {
-                var requests = await _api.GetPurchaseRequestsListAsync(Rows.Select(r => r.Id));
+                var requests = await _api.GetPurchaseRequestsListAsync(Rows.Select(r => r.Id), _cancellationToken);
 
                 using var workbook = new XLWorkbook();
                 var worksheet = workbook.Worksheets.Add("Заявки");
@@ -168,7 +174,7 @@ public partial class ReportViewModel : ViewModelBase
                 worksheet.ColumnsUsed().AdjustToContents();
 
                 workbook.SaveAs(path);
-            });
+            }, _cancellationToken);
         }
     }
 

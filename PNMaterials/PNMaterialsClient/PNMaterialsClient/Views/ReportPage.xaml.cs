@@ -71,7 +71,7 @@ public sealed partial class ReportPage : Page, IRefreshablePage
 
     public async Task RefreshAsync()
     {
-        await ReportViewModel.LoadAsync();
-        await ReportViewModel.SearchAsync();
+        if (ReportViewModel.HasReportResult)
+            await ReportViewModel.SearchAsync();
     }
 }

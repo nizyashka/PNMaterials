@@ -29,7 +29,7 @@ public partial class MaterialsViewModel : ViewModelBase
         _api = api;
     }
 
-    public void CancelAndResetCst()
+    private void CancelAndResetCst()
     {
         Cts.Cancel();
         Cts = new();
@@ -37,6 +37,8 @@ public partial class MaterialsViewModel : ViewModelBase
 
     public async Task<bool> LoadAsync(CancellationToken cancellationToken = default)
     {
+        CancelAndResetCst();
+
         bool loaded = false;
         var token = cancellationToken == default ? CancellationToken : cancellationToken;
 
@@ -73,6 +75,8 @@ public partial class MaterialsViewModel : ViewModelBase
 
     public async Task<bool> HandleArchiveAsync()
     {
+        CancelAndResetCst();
+
         if (_loadedFilter != (GroupId, NameFilter))
             return await LoadAsync();
 
