@@ -55,6 +55,16 @@ public sealed partial class EntityCard : UserControl
         set => SetValue(IsArchivedProperty, value);
     }
 
+    public static readonly DependencyProperty IsNotBusyProperty =
+        DependencyProperty.Register(nameof(IsNotBusy), typeof(bool), typeof(EntityCard),
+            new PropertyMetadata(true));
+
+    public bool IsNotBusy
+    {
+        get => (bool)GetValue(IsNotBusyProperty);
+        set => SetValue(IsNotBusyProperty, value);
+    }
+
     public static readonly DependencyProperty BodyProperty =
         DependencyProperty.Register(nameof(Body), typeof(object), typeof(EntityCard),
             new PropertyMetadata(null));
@@ -151,7 +161,6 @@ public sealed partial class EntityCard : UserControl
         ArchiveIcon.Glyph = IsArchived ? "\uE7A7" : "\uE74D";
         ToolTipService.SetToolTip(ArchiveButton, IsArchived ? "Восстановить из архива" : "Архивировать");
         ArchiveButton.Visibility = ArchiveCommand is null ? Visibility.Collapsed : Visibility.Visible;
-        EditButton.IsEnabled = !IsArchived;
     }
 
     private void UpdateRefreshButton()
@@ -172,4 +181,6 @@ public sealed partial class EntityCard : UserControl
             EditedStack.Visibility = Visibility.Collapsed;
         }
     }
+
+    private bool CanEdit(bool isNotBusy, bool isArchived) => isNotBusy && !isArchived;
 }

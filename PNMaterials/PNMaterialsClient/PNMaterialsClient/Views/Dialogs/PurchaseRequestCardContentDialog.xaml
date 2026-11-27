@@ -13,6 +13,7 @@
     <controls:EntityCard Header="{x:Bind ViewModel.Header, Mode=OneWay}"
                          AuditInfo="{x:Bind ViewModel.AuditInfo, Mode=OneWay}"
                          IsEditMode="{x:Bind ViewModel.IsEditMode, Mode=TwoWay}"
+                         IsNotBusy="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
                          EditCommand="{x:Bind ViewModel.EditCommand}"
                          SaveCommand="{x:Bind ViewModel.SaveCommand}"
                          RefreshCommand="{x:Bind ViewModel.RefreshCommand}"
@@ -56,29 +57,36 @@
 
                 <DatePicker Header="Дата поставки"
                             Date="{x:Bind ViewModel.DeliveryDate, Mode=TwoWay}"
-                            IsEnabled="{x:Bind ViewModel.IsEditMode, Mode=OneWay}"
+                            IsEnabled="{x:Bind CanSelectDeliveryDate(ViewModel.IsEditMode, ViewModel.IsNotBusy), Mode=OneWay}"
                             HorizontalAlignment="Left" />
             </StackPanel>
 
-            <Grid Grid.Row="1" ColumnSpacing="16" Margin="0,12,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0"
+            <ContentControl Grid.Row="1"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}">
+                <Grid ColumnSpacing="16" Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
                            Text="Позиции заявки"
+                               VerticalAlignment="Center"
                            FontSize="18"
                            FontWeight="SemiBold" />
-                <Button Grid.Column="1"
+                    <Button Grid.Column="1"
                         Style="{StaticResource IconButtonStyle}"
+                            VerticalAlignment="Center"
                         Command="{x:Bind ViewModel.AddItemCommand}"
                         IsEnabled="{x:Bind ViewModel.IsEditMode, Mode=OneWay}"
                         ToolTipService.ToolTip="Добавить">
-                    <FontIcon Glyph="&#xE710;"
+                        <FontIcon Glyph="&#xE710;"
                               FontFamily="{ThemeResource SymbolThemeFontFamily}"
                               FontSize="14" />
-                </Button>
-            </Grid>
+                    </Button>
+                </Grid>
+            </ContentControl>
 
             <Grid Grid.Row="2" ColumnSpacing="8" Padding="0,0,0,4" Opacity="0.6">
                 <Grid.ColumnDefinitions>
@@ -97,7 +105,7 @@
                 <TextBlock Grid.Column="4" Text="Текст к позиции" />
             </Grid>
 
-            <ItemsControl Grid.Row="3" ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}">
+            <ItemsControl Grid.Row="3" ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:RequestItemViewModel">
                         <Grid ColumnSpacing="8" Padding="0,4">

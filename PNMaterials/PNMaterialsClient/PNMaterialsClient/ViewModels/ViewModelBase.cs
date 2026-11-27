@@ -10,6 +10,11 @@ public abstract partial class ViewModelBase : ObservableObject
     protected readonly MessagesService MessagesService;
     protected readonly AuthService _authService;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNotBusy))]
+    private int _activeOperations = 0;
+    public bool IsNotBusy => ActiveOperations == 0;
+
     protected ViewModelBase(ILogger logger, AuthService authService)
     {
         Logger = logger;
@@ -23,6 +28,7 @@ public abstract partial class ViewModelBase : ObservableObject
         try
         {
             LoadingService.StartOperation();
+            ActiveOperations++;
             await action();
         }
         catch (ApiException ex) when (ex.Kind is ApiErrorKind.Validation or ApiErrorKind.NotFound or ApiErrorKind.Conflict or ApiErrorKind.Forbidden)
@@ -42,6 +48,7 @@ public abstract partial class ViewModelBase : ObservableObject
         }
         finally
         {
+            ActiveOperations--;
             LoadingService.EndOperation();
         }
     }

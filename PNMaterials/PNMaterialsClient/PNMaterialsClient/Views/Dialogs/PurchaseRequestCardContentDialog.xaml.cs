@@ -19,4 +19,6 @@ public sealed partial class PurchaseRequestCardContentDialog : ContentDialog
         Hide();
         ViewModel.Cts.Cancel();
     }
+
+    private bool CanSelectDeliveryDate(bool isEditMode, bool isNotBusy) => isEditMode && isNotBusy;
 }

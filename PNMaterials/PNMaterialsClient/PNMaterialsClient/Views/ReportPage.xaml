@@ -152,6 +152,7 @@
                 <Button Grid.Column="1"
                         Style="{StaticResource IconButtonStyle}"
                         Command="{x:Bind ReportViewModel.ExportReportCommand}"
+                        IsEnabled="{x:Bind ReportViewModel.IsNotBusy, Mode=OneWay}"
                         VerticalAlignment="Center"
                         ToolTipService.ToolTip="Экспортировать">
                     <FontIcon Glyph="&#xE74E;"

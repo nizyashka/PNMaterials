@@ -19,13 +19,14 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Button x:Name="RefreshButton"
-                    Grid.Column="0"
-                    Style="{StaticResource IconButtonStyle}"
-                    Command="{x:Bind RefreshCommand, Mode=OneWay}"
-                    ToolTipService.ToolTip="Обновить">
+                        Grid.Column="0"
+                        Style="{StaticResource IconButtonStyle}"
+                        IsEnabled="{x:Bind IsNotBusy, Mode=OneWay}"
+                        Command="{x:Bind RefreshCommand, Mode=OneWay}"
+                        ToolTipService.ToolTip="Обновить">
                     <FontIcon Glyph="&#xE72C;"
-                          FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                          FontSize="14" />
+                              FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                              FontSize="14" />
                 </Button>
 
                 <TextBlock Grid.Column="1"
@@ -38,12 +39,12 @@
                            HorizontalAlignment="Center" />
 
                 <Button Grid.Column="2"
-                    Style="{StaticResource IconButtonStyle}"
-                    Command="{x:Bind ExitCommand, Mode=OneWay}"
-                    ToolTipService.ToolTip="Закрыть">
+                        Style="{StaticResource IconButtonStyle}"
+                        Command="{x:Bind ExitCommand, Mode=OneWay}"
+                        ToolTipService.ToolTip="Закрыть">
                     <FontIcon Glyph="&#xE711;"
-                                  FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                  FontSize="14" />
+                              FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                              FontSize="14" />
                 </Button>
             </Grid>
 
@@ -74,39 +75,44 @@
                 </Grid.ColumnDefinitions>
 
                 <Button x:Name="ArchiveButton"
-                    Grid.Column="0"
-                    Command="{x:Bind ArchiveCommand, Mode=OneWay}"
-                    HorizontalAlignment="Left"
-                    Style="{StaticResource IconButtonStyle}"
-                    ToolTipService.ToolTip="Архивировать">
+                        Grid.Column="0"
+                        Command="{x:Bind ArchiveCommand, Mode=OneWay}"
+                        IsEnabled="{x:Bind IsNotBusy, Mode=OneWay}"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource IconButtonStyle}"
+                        ToolTipService.ToolTip="Архивировать">
                     <FontIcon x:Name="ArchiveIcon"
-                          Glyph="&#xE74D;"
-                          FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                          FontSize="14" />
+                              Glyph="&#xE74D;"
+                              FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                              FontSize="14" />
                 </Button>
 
-                <ContentPresenter Grid.Column="1" Content="{x:Bind ExtraButtons, Mode=OneWay}" HorizontalAlignment="Center" />
+                <ContentControl Grid.Column="1" IsEnabled="{x:Bind IsNotBusy, Mode=OneWay}" HorizontalAlignment="Center">
+                    <ContentPresenter Content="{x:Bind ExtraButtons, Mode=OneWay}" />
+                </ContentControl>
 
                 <Button x:Name="EditButton"
-                Grid.Column="2"
-                HorizontalAlignment="Right"
-                Style="{StaticResource IconButtonStyle}"
-                Command="{x:Bind EditCommand, Mode=OneWay}"
-                ToolTipService.ToolTip="Редактировать">
+                        Grid.Column="2"
+                        HorizontalAlignment="Right"
+                        Style="{StaticResource IconButtonStyle}"
+                        Command="{x:Bind EditCommand, Mode=OneWay}"
+                        IsEnabled="{x:Bind CanEdit(IsNotBusy, IsArchived), Mode=OneWay}"
+                        ToolTipService.ToolTip="Редактировать">
                     <FontIcon Glyph="&#xE70F;"
-                      FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                      FontSize="14" />
+                              FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                              FontSize="14" />
                 </Button>
 
                 <Button x:Name="SaveButton"
-                Grid.Column="2"
-                 HorizontalAlignment="Right"
-        Style="{StaticResource IconButtonStyle}"
-        Command="{x:Bind SaveCommand, Mode=OneWay}"
-        ToolTipService.ToolTip="Сохранить">
+                        Grid.Column="2"
+                        HorizontalAlignment="Right"
+                        Style="{StaticResource IconButtonStyle}"
+                        Command="{x:Bind SaveCommand, Mode=OneWay}"
+                        IsEnabled="{x:Bind IsNotBusy, Mode=OneWay}"
+                        ToolTipService.ToolTip="Сохранить">
                     <FontIcon Glyph="&#xE8FB;"
-              FontFamily="{ThemeResource SymbolThemeFontFamily}"
-              FontSize="14" />
+                              FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                              FontSize="14" />
                 </Button>
 
             </Grid>

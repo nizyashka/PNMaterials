@@ -13,6 +13,7 @@
                          AuditInfo="{x:Bind ViewModel.AuditInfo, Mode=OneWay}"
                          IsEditMode="{x:Bind ViewModel.IsEditMode, Mode=TwoWay}"
                          IsArchived="{x:Bind ViewModel.IsArchived, Mode=OneWay}"
+                         IsNotBusy="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
                          EditCommand="{x:Bind ViewModel.EditCommand}"
                          SaveCommand="{x:Bind ViewModel.SaveCommand}"
                          ArchiveCommand="{x:Bind ViewModel.ToggleArchiveCommand}"
