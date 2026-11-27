@@ -11,6 +11,12 @@ public sealed partial class PurchaseRequestCardContentDialog : ContentDialog
     {
         this.InitializeComponent();
         ViewModel = App.Services.GetRequiredService<PurchaseRequestCardViewModel>();
-        ExitCommand = new RelayCommand(Hide);
+        ExitCommand = new RelayCommand(CloseCard);
+    }
+
+    private void CloseCard()
+    {
+        Hide();
+        ViewModel.Cts.Cancel();
     }
 }

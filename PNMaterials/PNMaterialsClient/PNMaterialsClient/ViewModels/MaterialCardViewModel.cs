@@ -53,6 +53,9 @@ public partial class MaterialCardViewModel : ViewModelBase
         ? "Новый материал"
         : $"{Code} — {Name}{(IsArchived ? " (в архиве)" : string.Empty)}";
 
+    public CancellationTokenSource Cts = new();
+    private CancellationToken CancellationToken => Cts.Token;
+
     public MaterialCardViewModel(ApiClient api, ILogger<MaterialCardViewModel> logger, AuthService authService) : base(logger, authService)
     {
         _api = api;
@@ -149,7 +152,7 @@ public partial class MaterialCardViewModel : ViewModelBase
         {
             if (Id == 0)
             {
-                var created = await _api.CreateMaterialAsync(dto);
+                var created = await _api.CreateMaterialAsync(dto, CancellationToken);
                 Id = created.Id;
                 Code = created.Code;
                 AuditInfo = created.Audit;
@@ -157,13 +160,13 @@ public partial class MaterialCardViewModel : ViewModelBase
             }
             else
             {
-                var updated = await _api.UpdateMaterialAsync(Id, dto);
+                var updated = await _api.UpdateMaterialAsync(Id, dto, CancellationToken);
                 AuditInfo = updated.Audit;
                 MessagesService.ShowSuccess("Изменения сохранены.");
             }
 
             IsEditMode = false;
-        });
+        }, CancellationToken);
     }
 
     [RelayCommand]
@@ -171,7 +174,7 @@ public partial class MaterialCardViewModel : ViewModelBase
     {
         if (Id != 0)
         {
-            bool loaded = await LoadAsync(Id);
+            bool loaded = await LoadAsync(Id, CancellationToken);
 
             if (loaded)
                 MessagesService.ShowSuccess("Данные обновлены.");
@@ -184,11 +187,11 @@ public partial class MaterialCardViewModel : ViewModelBase
 
         await RunAsync("Обновление справочников", async () =>
         {
-            await LoadReferencesAsync();
+            await LoadReferencesAsync(CancellationToken);
             SelectedUnit = Units.FirstOrDefault(u => u.Id == unitId);
             SelectedGroup = Groups.FirstOrDefault(g => g.Id == groupId);
             MessagesService.ShowSuccess("Справочники обновлены.");
-        });
+        }, CancellationToken);
     }
 
     private bool CanArchive() => Id != 0 && !IsEditMode;
@@ -200,10 +203,10 @@ public partial class MaterialCardViewModel : ViewModelBase
 
         await RunAsync(IsArchived ? "Восстановление материала" : "Архивирование материала", async () =>
         {
-            var result = IsArchived ? await _api.RestoreMaterialAsync(Id) : await _api.ArchiveMaterialAsync(Id);
+            var result = IsArchived ? await _api.RestoreMaterialAsync(Id, CancellationToken) : await _api.ArchiveMaterialAsync(Id, CancellationToken);
             IsArchived = result.IsArchived;
             AuditInfo = result.Audit;
             MessagesService.ShowSuccess(IsArchived ? "Материал перемещен в архив." : "Материал восстановлен из архива.");
-        });
+        }, CancellationToken);
     }
 }

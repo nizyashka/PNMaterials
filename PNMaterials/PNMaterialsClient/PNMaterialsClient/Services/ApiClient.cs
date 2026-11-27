@@ -31,16 +31,16 @@ public class ApiClient
         }
     }
 
-    public async Task<MaterialGroupDto> CreateMaterialGroupAsync(MaterialGroupEditDto dto)
+    public async Task<MaterialGroupDto> CreateMaterialGroupAsync(MaterialGroupEditDto dto, CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync("api/materialgroups", dto));
+        var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync("api/materialgroups", dto, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<MaterialGroupDto>(response)
                ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул созданную группу.");
     }
 
-    public async Task<MaterialGroupDto> UpdateMaterialGroupAsync(int id, MaterialGroupEditDto dto)
+    public async Task<MaterialGroupDto> UpdateMaterialGroupAsync(int id, MaterialGroupEditDto dto, CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PutAsJsonAsync($"api/materialgroups/{id}", dto));
+        var response = await ApiRequestExecutor.SendAsync(_http.PutAsJsonAsync($"api/materialgroups/{id}", dto, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<MaterialGroupDto>(response)
                ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул измененную группу.");
     }
@@ -78,37 +78,37 @@ public class ApiClient
         }
     }
 
-    public async Task<MaterialDto> CreateMaterialAsync(MaterialEditDto dto)
+    public async Task<MaterialDto> CreateMaterialAsync(MaterialEditDto dto, CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync("api/materials", dto));
+        var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync("api/materials", dto, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<MaterialDto>(response)
                ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул созданный материал.");
     }
 
-    public async Task<MaterialDto> UpdateMaterialAsync(int id, MaterialEditDto dto)
+    public async Task<MaterialDto> UpdateMaterialAsync(int id, MaterialEditDto dto, CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PutAsJsonAsync($"api/materials/{id}", dto));
+        var response = await ApiRequestExecutor.SendAsync(_http.PutAsJsonAsync($"api/materials/{id}", dto, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<MaterialDto>(response)
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул измененный материал.");
     }
 
-    public async Task<MaterialDto> ArchiveMaterialAsync(int id)
+    public async Task<MaterialDto> ArchiveMaterialAsync(int id, CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PostAsync($"api/materials/{id}/archive", null));
+        var response = await ApiRequestExecutor.SendAsync(_http.PostAsync($"api/materials/{id}/archive", null, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<MaterialDto>(response)
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул архивированный материал.");
     }
 
-    public async Task<MaterialDto> RestoreMaterialAsync(int id)
+    public async Task<MaterialDto> RestoreMaterialAsync(int id, CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PostAsync($"api/materials/{id}/restore", null));
+        var response = await ApiRequestExecutor.SendAsync(_http.PostAsync($"api/materials/{id}/restore", null, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<MaterialDto>(response)
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул восстановленный материал.");
     }
 
-    public async Task<List<PurchaseRequestDto>> GetPurchaseRequestsListAsync(IEnumerable<int> ids)
+    public async Task<List<PurchaseRequestDto>> GetPurchaseRequestsListAsync(IEnumerable<int> ids, CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync($"api/purchaserequests/by-ids", ids));
+        var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync($"api/purchaserequests/by-ids", ids, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<List<PurchaseRequestDto>>(response)
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул запрошенные заявки.");
     }
@@ -126,25 +126,26 @@ public class ApiClient
         }
     }
 
-    public async Task<PurchaseRequestDto> CreatePurchaseRequestAsync(PurchaseRequestEditDto dto)
+    public async Task<PurchaseRequestDto> CreatePurchaseRequestAsync(PurchaseRequestEditDto dto, CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync("api/purchaserequests", dto));
+        var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync("api/purchaserequests", dto, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<PurchaseRequestDto>(response)
                ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул созданную заявку.");
     }
 
-    public async Task<PurchaseRequestDto> UpdatePurchaseRequestAsync(int id, PurchaseRequestEditDto dto)
+    public async Task<PurchaseRequestDto> UpdatePurchaseRequestAsync(int id, PurchaseRequestEditDto dto, CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PutAsJsonAsync($"api/purchaserequests/{id}", dto));
+        var response = await ApiRequestExecutor.SendAsync(_http.PutAsJsonAsync($"api/purchaserequests/{id}", dto, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<PurchaseRequestDto>(response)
                ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул измененную заявку.");
     }
 
-    public async Task<PurchaseRequestDto> ChangeRequestStatusAsync(int id, int statusId)
+    public async Task<PurchaseRequestDto> ChangeRequestStatusAsync(int id, int statusId, CancellationToken cancellationToken = default)
     {
         var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync(
             $"api/purchaserequests/{id}/status",
-            new RequestStatusChangeDto { StatusId = statusId }));
+            new RequestStatusChangeDto { StatusId = statusId },
+            cancellationToken), cancellationToken);
 
         return await ApiRequestExecutor.ReadAsync<PurchaseRequestDto>(response)
                ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул обновленную заявку.");
@@ -156,10 +157,9 @@ public class ApiClient
         return await ApiRequestExecutor.ReadAsync<List<RequestStatusDto>>(response) ?? new();
     }
 
-    public async Task<List<PurchaseRequestReportRowDto>> GetPurchaseRequestReportAsync(
-        PurchaseRequestReportFilterDto filter)
+    public async Task<List<PurchaseRequestReportRowDto>> GetPurchaseRequestReportAsync(PurchaseRequestReportFilterDto filter, CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync("api/reports/purchase-requests", filter));
+        var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync("api/reports/purchase-requests", filter, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<List<PurchaseRequestReportRowDto>>(response) ?? new();
     }
 }

@@ -7,6 +7,9 @@ public partial class MaterialGroupCardViewModel : ViewModelBase
 {
     private readonly ApiClient _api;
 
+    public CancellationTokenSource Cts = new();
+    private CancellationToken _cancellationToken => Cts.Token;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Header))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
@@ -96,20 +99,20 @@ public partial class MaterialGroupCardViewModel : ViewModelBase
         {
             if (Id == 0)
             {
-                var created = await _api.CreateMaterialGroupAsync(dto);
+                var created = await _api.CreateMaterialGroupAsync(dto, _cancellationToken);
                 Id = created.Id;
                 AuditInfo = created.Audit;
                 MessagesService.ShowSuccess("Группа создана.");
             }
             else
             {
-                var edited = await _api.UpdateMaterialGroupAsync(Id, dto);
+                var edited = await _api.UpdateMaterialGroupAsync(Id, dto, _cancellationToken);
                 AuditInfo = edited.Audit;
                 MessagesService.ShowSuccess("Изменения сохранены.");
             }
 
             IsEditMode = false;
-        });
+        }, _cancellationToken);
     }
 
     private bool CanRefresh() => Id != 0;
@@ -117,7 +120,7 @@ public partial class MaterialGroupCardViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync()
     {
-        bool loaded = await LoadAsync(Id);
+        bool loaded = await LoadAsync(Id, _cancellationToken);
 
         if (loaded)
             MessagesService.ShowSuccess("Данные обновлены.");

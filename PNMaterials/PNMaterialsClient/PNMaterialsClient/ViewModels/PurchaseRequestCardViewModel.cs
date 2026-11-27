@@ -8,10 +8,8 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
 {
     private readonly ApiClient _api;
 
-    public PurchaseRequestCardViewModel(ApiClient api, ILogger<PurchaseRequestCardViewModel> logger, AuthService authService) : base(logger, authService)
-    {
-        _api = api;
-    }
+    public CancellationTokenSource Cts = new();
+    private CancellationToken _cancellationToken => Cts.Token;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Header))]
@@ -43,6 +41,11 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
     public string Header => Id == 0
         ? "Новая заявка"
         : $"{Number} — заявка на закупку";
+
+    public PurchaseRequestCardViewModel(ApiClient api, ILogger<PurchaseRequestCardViewModel> logger, AuthService authService) : base(logger, authService)
+    {
+        _api = api;
+    }
 
     public async Task<bool> LoadAsync(int id, int? materialId = null, CancellationToken cancellationToken = default)
     {
@@ -178,10 +181,10 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
 
         await RunAsync($"Смена статуса заявки {Id}", async () =>
         {
-            var updated = await _api.ChangeRequestStatusAsync(Id, statusId);
+            var updated = await _api.ChangeRequestStatusAsync(Id, statusId, _cancellationToken);
             Apply(updated);
             MessagesService.ShowSuccess($"Статус изменён на {updated.Status.Code}.");
-        });
+        }, _cancellationToken);
     }
 
     [RelayCommand]
@@ -233,20 +236,20 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
         {
             if (Id == 0)
             {
-                var created = await _api.CreatePurchaseRequestAsync(dto);
+                var created = await _api.CreatePurchaseRequestAsync(dto, _cancellationToken);
                 Apply(created);
                 MessagesService.ShowSuccess($"Заявка создана, номер {created.Number}.");
             }
             else
             {
-                var edited = await _api.UpdatePurchaseRequestAsync(Id, dto);
+                var edited = await _api.UpdatePurchaseRequestAsync(Id, dto, _cancellationToken);
                 Apply(edited);
 
                 MessagesService.ShowSuccess("Изменения сохранены.");
             }
 
             IsEditMode = false;
-        });
+        }, _cancellationToken);
     }
 
     [RelayCommand]
@@ -254,7 +257,7 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
     {
         if (Id != 0 && !IsEditMode)
         {
-            bool loaded = await LoadAsync(Id);
+            bool loaded = await LoadAsync(Id, cancellationToken: _cancellationToken);
 
             if (loaded)
                 MessagesService.ShowSuccess("Данные обновлены.");
@@ -268,13 +271,13 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
 
         await RunAsync("Обновление списка материалов", async () =>
         {
-            await LoadMaterialsAsync();
+            await LoadMaterialsAsync(_cancellationToken);
 
             foreach (var (item, materialId) in selected)
                 item.Material = Materials.FirstOrDefault(m => m.Id == materialId);
 
             MessagesService.ShowSuccess("Список материалов обновлён.");
-        });
+        }, _cancellationToken);
     }
 
     partial void OnIsEditModeChanged(bool value)

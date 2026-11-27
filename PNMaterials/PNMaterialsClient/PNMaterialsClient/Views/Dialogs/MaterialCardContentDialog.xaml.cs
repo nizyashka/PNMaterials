@@ -13,7 +13,7 @@ public sealed partial class MaterialCardContentDialog : ContentDialog
     {
         this.InitializeComponent();
         ViewModel = App.Services.GetRequiredService<MaterialCardViewModel>();
-        ExitCommand = new RelayCommand(Hide);
+        ExitCommand = new RelayCommand(CloseCard);
     }
 
     private void OnCreateRequestClick(object sender, RoutedEventArgs e)
@@ -23,5 +23,11 @@ public sealed partial class MaterialCardContentDialog : ContentDialog
 
         RequestedMaterialId = ViewModel.Id;
         Hide();
+    }
+
+    private void CloseCard()
+    {
+        Hide();
+        ViewModel.Cts.Cancel();
     }
 }

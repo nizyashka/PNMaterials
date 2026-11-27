@@ -12,6 +12,12 @@ public sealed partial class MaterialGroupCardContentDialog : ContentDialog
     {
         this.InitializeComponent();
         ViewModel = App.Services.GetRequiredService<MaterialGroupCardViewModel>();
-        ExitCommand = new RelayCommand(Hide);
+        ExitCommand = new RelayCommand(CloseCard);
+    }
+
+    private void CloseCard()
+    {
+        Hide();
+        ViewModel.Cts.Cancel();
     }
 }

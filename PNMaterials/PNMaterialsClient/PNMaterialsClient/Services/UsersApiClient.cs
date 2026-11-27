@@ -15,9 +15,9 @@ public class UsersApiClient
         _http = http;
     }
 
-    public async Task<List<UserDto>> GetAllUsersAsync()
+    public async Task<List<UserDto>> GetAllUsersAsync(CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync("api/users"));
+        var response = await ApiRequestExecutor.SendAsync(_http.GetAsync("api/users", cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<List<UserDto>>(response)
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул пользователей.");
     }
@@ -29,16 +29,16 @@ public class UsersApiClient
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул пользователя.");
     }
 
-    public async Task<UserDto> CreateUserAsync(CreateUserDto dto)
+    public async Task<UserDto> CreateUserAsync(CreateUserDto dto, CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync("api/users", dto));
+        var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync("api/users", dto, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<UserDto>(response)
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул созданного пользователя.");
     }
 
-    public async Task<UserDto> EditUserAsync(int id, UserEditDto dto)
+    public async Task<UserDto> EditUserAsync(int id, UserEditDto dto, CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PutAsJsonAsync($"api/users/{id}", dto));
+        var response = await ApiRequestExecutor.SendAsync(_http.PutAsJsonAsync($"api/users/{id}", dto, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<UserDto>(response)
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул измененный профиль пользователя.");
     }
@@ -50,16 +50,16 @@ public class UsersApiClient
             ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул список ролей.");
     }
 
-    public async Task<UserDto> BlockUserAsync(int id)
+    public async Task<UserDto> BlockUserAsync(int id, CancellationToken cancellationToken)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PutAsync($"api/users/{id}/block", null));
+        var response = await ApiRequestExecutor.SendAsync(_http.PutAsync($"api/users/{id}/block", null, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<UserDto>(response)
            ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул заблокированного пользователя.");
     }
 
-    public async Task<UserDto> UnblockUserAsync(int id)
+    public async Task<UserDto> UnblockUserAsync(int id, CancellationToken cancellationToken = default)
     {
-        var response = await ApiRequestExecutor.SendAsync(_http.PutAsync($"api/users/{id}/unblock", null));
+        var response = await ApiRequestExecutor.SendAsync(_http.PutAsync($"api/users/{id}/unblock", null, cancellationToken), cancellationToken);
         return await ApiRequestExecutor.ReadAsync<UserDto>(response)
            ?? throw new ApiException(ApiErrorKind.InvalidResponse, "Сервер не вернул разблокированного пользователя.");
     }

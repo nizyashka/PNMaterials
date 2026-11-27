@@ -15,6 +15,9 @@ public partial class UserCardViewModel : ViewModelBase
     private readonly UsersApiClient _usersApiClient;
     private readonly LoginInfoProvider _loginInfoProvider;
 
+    public CancellationTokenSource Cts = new();
+    private CancellationToken _cancellationToken => Cts.Token;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Header))]
     [NotifyPropertyChangedFor(nameof(PasswordBoxHeader))]
@@ -156,7 +159,7 @@ public partial class UserCardViewModel : ViewModelBase
 
             await RunAsync("Создание нового пользователя.", async () => 
             { 
-                UserDto createdUser = await _usersApiClient.CreateUserAsync(newUser);
+                UserDto createdUser = await _usersApiClient.CreateUserAsync(newUser, _cancellationToken);
 
                 MessagesService.ShowSuccess("Пользователь успешно создан.");
 
@@ -175,7 +178,7 @@ public partial class UserCardViewModel : ViewModelBase
                 {
                     role.IsSelected = createdUser.Roles.Contains(role.Name);
                 }
-            });
+            }, _cancellationToken);
         }
         else
         {
@@ -201,7 +204,7 @@ public partial class UserCardViewModel : ViewModelBase
 
             await RunAsync("Изменение пользователя.", async () =>
             {
-                UserDto updatedUser = await _usersApiClient.EditUserAsync(Id, editedUser);
+                UserDto updatedUser = await _usersApiClient.EditUserAsync(Id, editedUser, _cancellationToken);
 
                 MessagesService.ShowSuccess("Пользователь успешно изменен.");
 
@@ -229,7 +232,7 @@ public partial class UserCardViewModel : ViewModelBase
                 {
                     role.IsSelected = updatedUser.Roles.Contains(role.Name);
                 }
-            });
+            }, _cancellationToken);
         }
     }
 
@@ -238,7 +241,7 @@ public partial class UserCardViewModel : ViewModelBase
     {
         if (Id != 0)
         {
-            bool loaded = await LoadAsync(Id);
+            bool loaded = await LoadAsync(Id, _cancellationToken);
 
             if (loaded)
                 MessagesService.ShowSuccess("Данные обновлены.");
@@ -250,7 +253,7 @@ public partial class UserCardViewModel : ViewModelBase
 
         await RunAsync("Обновление ролей.", async () =>
         {
-            List<string> allRoles = await _usersApiClient.GetAllRoles();
+            List<string> allRoles = await _usersApiClient.GetAllRoles(_cancellationToken);
 
             Roles.Clear();
 
@@ -273,14 +276,14 @@ public partial class UserCardViewModel : ViewModelBase
             UserDto user;
 
             if (IsBlocked)
-                user = await _usersApiClient.UnblockUserAsync(Id);
+                user = await _usersApiClient.UnblockUserAsync(Id, _cancellationToken);
             else
-                user = await _usersApiClient.BlockUserAsync(Id);
+                user = await _usersApiClient.BlockUserAsync(Id, _cancellationToken);
 
             IsBlocked = user.IsBlocked;
             AuditInfo = user.Audit;
 
             MessagesService.ShowSuccess(IsBlocked ? "Пользователь успешно заблокирован." : "Пользователь успешно разблокирован.");
-        });
+        }, _cancellationToken);
     }
 }

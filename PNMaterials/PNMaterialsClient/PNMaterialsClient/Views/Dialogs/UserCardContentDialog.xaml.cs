@@ -12,6 +12,12 @@ public sealed partial class UserCardContentDialog : ContentDialog
     {
         this.InitializeComponent();
         ViewModel = App.Services.GetRequiredService<UserCardViewModel>();
-        ExitCommand = new RelayCommand(Hide);
+        ExitCommand = new RelayCommand(CloseCard);
+    }
+
+    private void CloseCard()
+    {
+        Hide();
+        ViewModel.Cts.Cancel();
     }
 }
