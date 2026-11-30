@@ -65,7 +65,10 @@
                 </StackPanel>
             </Grid>
 
-            <ContentPresenter Grid.Row="2" Content="{x:Bind Body, Mode=OneWay}" />
+            <ContentControl Grid.Row="2"
+                Content="{x:Bind Body, Mode=OneWay}"
+                HorizontalContentAlignment="Stretch"
+                IsEnabled="{x:Bind IsNotBusy, Mode=OneWay}" />
 
             <Grid Grid.Row="3">
                 <Grid.ColumnDefinitions>
@@ -91,7 +94,7 @@
                     <ContentPresenter Content="{x:Bind ExtraButtons, Mode=OneWay}" />
                 </ContentControl>
 
-                <Button x:Name="EditButton"
+                    <Button x:Name="EditButton"
                         Grid.Column="2"
                         HorizontalAlignment="Right"
                         Style="{StaticResource IconButtonStyle}"
