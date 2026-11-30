@@ -140,12 +140,11 @@
                                            IsEnabled="{x:Bind IsEditMode, Mode=OneWay}"
                                            VerticalAlignment="Top" />
 
-                            <TextBox Grid.Column="4"
-                                         Text="{x:Bind PositionText, Mode=TwoWay}"
-                                         MaxLength="200"
-                                         IsEnabled="{x:Bind IsEditMode, Mode=OneWay}"
-                                         controls:TextBoxCounter.CharCounter="True"
-                                         VerticalAlignment="Top" />
+                            <controls:ExpandableTextBox Grid.Column="4"
+                                                        Text="{x:Bind PositionText, Mode=TwoWay}"
+                                                        MaxLength="200"
+                                                        CanEditText="{x:Bind IsEditMode, Mode=OneWay}"
+                                                        VerticalAlignment="Top" />
 
                             <Button Grid.Column="5"
                                         Style="{StaticResource IconButtonStyle}"

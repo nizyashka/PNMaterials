@@ -25,13 +25,10 @@
                      MaxLength="40"
                      controls:TextBoxCounter.CharCounter="True" />
 
-            <TextBox Header="Описание"
-                     Text="{x:Bind ViewModel.Description, Mode=TwoWay}"
-                     IsEnabled="{x:Bind ViewModel.IsEditMode, Mode=OneWay}"
-                     MaxLength="200"
-                     AcceptsReturn="True"
-                     TextWrapping="Wrap"
-                     controls:TextBoxCounter.CharCounter="True" />
+            <controls:ExpandableTextBox Header="Описание"
+                                        Text="{x:Bind ViewModel.Description, Mode=TwoWay}"
+                                        MaxLength="200"
+                                        CanEditText="{x:Bind ViewModel.IsEditMode, Mode=OneWay}" />
         </StackPanel>
     </controls:EntityCard>
 </ContentDialog>

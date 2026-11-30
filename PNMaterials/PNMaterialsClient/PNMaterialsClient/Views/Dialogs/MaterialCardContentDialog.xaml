@@ -37,14 +37,10 @@
                      MaxLength="40"
                      controls:TextBoxCounter.CharCounter="True" />
 
-            <TextBox Header="Описание материала"
-                     Text="{x:Bind ViewModel.Description, Mode=TwoWay}"
-                     IsEnabled="{x:Bind ViewModel.IsEditMode, Mode=OneWay}"
-                     MaxLength="200"
-                     AcceptsReturn="True"
-                     TextWrapping="Wrap"
-                     Height="120"
-                     controls:TextBoxCounter.CharCounter="True"/>
+            <controls:ExpandableTextBox Header="Описание материала"
+                                        Text="{x:Bind ViewModel.Description, Mode=TwoWay}"
+                                        MaxLength="200"
+                                        CanEditText="{x:Bind ViewModel.IsEditMode, Mode=OneWay}" />
 
             <ComboBox Header="Единица измерения *"
                       ItemsSource="{x:Bind ViewModel.Units}"
