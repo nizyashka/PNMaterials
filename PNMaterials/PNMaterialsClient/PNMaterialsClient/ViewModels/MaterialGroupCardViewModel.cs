@@ -63,8 +63,8 @@ public partial class MaterialGroupCardViewModel : ViewModelBase
             Id = group.Id;
             Name = group.Name;
             Description = group.Description ?? string.Empty;
-            IsEditMode = false;
             AuditInfo = group.Audit;
+            IsEditMode = false;
 
             loaded = true;
         }, cancellationToken);
@@ -91,6 +91,7 @@ public partial class MaterialGroupCardViewModel : ViewModelBase
         var errors = DtoValidator.Validate(dto);
         if (errors.Count > 0)
         {
+            IsEditMode = true;
             MessagesService.ShowWarning(string.Join(Environment.NewLine, errors));
             return;
         }

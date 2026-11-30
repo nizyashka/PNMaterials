@@ -67,9 +67,16 @@ public partial class MaterialCardViewModel : ViewModelBase
 
         await RunAsync($"Загрузка материала {id}", async () =>
         {
+            var material = id == 0 ? null : await _api.GetMaterialAsync(id, cancellationToken);
+            if (id != 0 && material is null)
+            {
+                MessagesService.ShowWarning("Материал не найден.");
+                return;
+            }
+
             await LoadReferencesAsync(cancellationToken);
 
-            if (id == 0)
+            if (material is null)
             {
                 Id = 0;
                 Code = string.Empty;
@@ -77,19 +84,11 @@ public partial class MaterialCardViewModel : ViewModelBase
                 Description = string.Empty;
                 SelectedUnit = null;
                 SelectedGroup = null;
-                IsEditMode = true;
                 AuditInfo = null;
+                IsEditMode = true;
 
                 loaded = true;
 
-                return;
-            }
-
-            var material = await _api.GetMaterialAsync(id, cancellationToken);
-
-            if (material is null)
-            {
-                MessagesService.ShowWarning("Материал не найден.");
                 return;
             }
 
@@ -100,8 +99,8 @@ public partial class MaterialCardViewModel : ViewModelBase
             IsArchived = material.IsArchived;
             SelectedUnit = Units.FirstOrDefault(u => u.Id == material.UnitId);
             SelectedGroup = Groups.FirstOrDefault(g => g.Id == material.GroupId);
-            IsEditMode = false;
             AuditInfo = material.Audit;
+            IsEditMode = false;
 
             loaded = true;
         }, cancellationToken);
@@ -111,12 +110,16 @@ public partial class MaterialCardViewModel : ViewModelBase
 
     private async Task LoadReferencesAsync(CancellationToken cancellationToken = default)
     {
+        var units = await _api.GetUnitsAsync(cancellationToken);
+        var groups = await _api.GetMaterialGroupsAsync(cancellationToken);
+
         Units.Clear();
-        foreach (var u in await _api.GetUnitsAsync(cancellationToken))
+        Groups.Clear();
+
+        foreach (var u in units)
             Units.Add(u);
 
-        Groups.Clear();
-        foreach (var g in await _api.GetMaterialGroupsAsync(cancellationToken))
+        foreach (var g in groups)
             Groups.Add(g);
     }
 
@@ -141,10 +144,13 @@ public partial class MaterialCardViewModel : ViewModelBase
         var errors = DtoValidator.Validate(dto);
         if (errors.Count > 0)
         {
+            IsEditMode = true;
+
             foreach (var error in errors)
             {
                 MessagesService.ShowWarning(error);
             }
+
             return;
         }
 
@@ -152,7 +158,8 @@ public partial class MaterialCardViewModel : ViewModelBase
         {
             if (Id == 0)
             {
-                var created = await _api.CreateMaterialAsync(dto, CancellationToken);
+                MaterialDto created = await _api.CreateMaterialAsync(dto, CancellationToken);
+
                 Id = created.Id;
                 Code = created.Code;
                 AuditInfo = created.Audit;
@@ -160,7 +167,8 @@ public partial class MaterialCardViewModel : ViewModelBase
             }
             else
             {
-                var updated = await _api.UpdateMaterialAsync(Id, dto, CancellationToken);
+                MaterialDto updated = await _api.UpdateMaterialAsync(Id, dto, CancellationToken);
+
                 AuditInfo = updated.Audit;
                 MessagesService.ShowSuccess("Изменения сохранены.");
             }

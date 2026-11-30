@@ -72,7 +72,6 @@ public partial class UserCardViewModel : ViewModelBase
     public async Task<bool> LoadAsync(int id, CancellationToken cancellationToken = default)
     {
         bool loaded = false;
-        Id = id;
 
         await RunAsync($"Загрузка пользователя {id}", async () =>
         {
@@ -80,8 +79,7 @@ public partial class UserCardViewModel : ViewModelBase
 
             if (id == 0)
             {
-                IsEditMode = true;
-                
+                Id = 0;
                 Roles.Clear();
 
                 foreach (string role in allRoles)
@@ -89,15 +87,15 @@ public partial class UserCardViewModel : ViewModelBase
                     Roles.Add(new RoleSelectionViewModel { Name = role, IsSelected = false });
                 }
 
+                IsEditMode = true;
                 loaded = true;
 
                 return;
             }
 
-            IsEditMode = false;
-
             UserDto user = await _usersApiClient.GetUserByIdAsync(id, cancellationToken);
 
+            Id = user.Id;
             Username = user.Username;
             FirstName = user.FirstName;
             LastName = user.LastName;
@@ -113,17 +111,12 @@ public partial class UserCardViewModel : ViewModelBase
                 Roles.Add(new RoleSelectionViewModel { Name = role, IsSelected = user.Roles.Contains(role) });
             }
 
+            IsEditMode = false;
             loaded = true;
         }, cancellationToken);
 
         return loaded;
     }
-
-    private bool CanSave() =>
-        (!string.IsNullOrWhiteSpace(Username)
-        && !string.IsNullOrWhiteSpace(FirstName)
-        && !string.IsNullOrWhiteSpace(LastName)
-        && (Id == 0 ? !string.IsNullOrWhiteSpace(Password) : true));
 
     [RelayCommand]
     private void Edit()
@@ -132,7 +125,7 @@ public partial class UserCardViewModel : ViewModelBase
             IsEditMode = true;
     }
 
-    [RelayCommand(CanExecute = nameof(CanSave))]
+    [RelayCommand]
     private async Task SaveAsync()
     {
         if (Id == 0)
@@ -150,20 +143,22 @@ public partial class UserCardViewModel : ViewModelBase
             var errors = DtoValidator.Validate(newUser);
             if (errors.Count > 0)
             {
+                IsEditMode = true;
+
                 foreach (var error in errors)
                 {
                     MessagesService.ShowWarning(error);
                 }
+
                 return;
             }
 
-            await RunAsync("Создание нового пользователя.", async () => 
-            { 
+            await RunAsync("Создание нового пользователя.", async () =>
+            {
                 UserDto createdUser = await _usersApiClient.CreateUserAsync(newUser, _cancellationToken);
 
                 MessagesService.ShowSuccess("Пользователь успешно создан.");
 
-                IsEditMode = false;
                 Password = string.Empty;
 
                 Id = createdUser.Id;
@@ -178,6 +173,8 @@ public partial class UserCardViewModel : ViewModelBase
                 {
                     role.IsSelected = createdUser.Roles.Contains(role.Name);
                 }
+
+                IsEditMode = false;
             }, _cancellationToken);
         }
         else
@@ -195,10 +192,13 @@ public partial class UserCardViewModel : ViewModelBase
             var errors = DtoValidator.Validate(editedUser);
             if (errors.Count > 0)
             {
+                IsEditMode = true;
+
                 foreach (var error in errors)
                 {
                     MessagesService.ShowWarning(error);
                 }
+
                 return;
             }
 
@@ -217,7 +217,6 @@ public partial class UserCardViewModel : ViewModelBase
                     _loginInfoProvider.SetRoles(updatedUser.Roles);
                 }
 
-                IsEditMode = false;
                 Password = string.Empty;
 
                 Id = updatedUser.Id;
@@ -225,13 +224,15 @@ public partial class UserCardViewModel : ViewModelBase
                 FirstName = updatedUser.FirstName;
                 LastName = updatedUser.LastName;
                 MiddleName = updatedUser.MiddleName ?? "";
-                IsBlocked= updatedUser.IsBlocked;
+                IsBlocked = updatedUser.IsBlocked;
                 AuditInfo = updatedUser.Audit;
 
                 foreach (var role in Roles)
                 {
                     role.IsSelected = updatedUser.Roles.Contains(role.Name);
                 }
+
+                IsEditMode = false;
             }, _cancellationToken);
         }
     }
@@ -263,7 +264,7 @@ public partial class UserCardViewModel : ViewModelBase
             }
 
             MessagesService.ShowSuccess("Список ролей успешно обновлен.");
-        });
+        }, _cancellationToken);
     }
 
     private bool CanArchive() => Id != 0 && !IsEditMode;

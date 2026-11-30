@@ -53,9 +53,16 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
 
         await RunAsync($"Загрузка заявки {id}", async () =>
         {
+            var request = id == 0 ? null : await _api.GetPurchaseRequestAsync(id, cancellationToken);
+            if (id != 0 && request is null)
+            {
+                MessagesService.ShowWarning("Заявка не найдена.");
+                return;
+            }
+
             await LoadMaterialsAsync(cancellationToken);
 
-            if (id == 0)
+            if (request is null)
             {
                 Id = 0;
                 Number = string.Empty;
@@ -67,21 +74,12 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
                 Items.Add(CreateItem());
                 StatusActions.Clear();
 
-                IsEditMode = true;
-
                 if (materialId.HasValue)
                     PrefillMaterial(materialId.Value);
 
+                IsEditMode = true;
                 loaded = true;
 
-                return;
-            }
-
-            var request = await _api.GetPurchaseRequestAsync(id, cancellationToken);
-
-            if (request is null)
-            {
-                MessagesService.ShowWarning("Заявка не найдена.");
                 return;
             }
 
@@ -96,9 +94,11 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
 
     private async Task LoadMaterialsAsync(CancellationToken cancellationToken = default)
     {
+        var materials = await _api.GetMaterialsAsync(new MaterialFilterDto(), cancellationToken);
+
         Materials.Clear();
-        foreach (var m in await _api.GetMaterialsAsync(new MaterialFilterDto(), cancellationToken))
-            Materials.Add(m);
+        foreach (var material in materials)
+            Materials.Add(material);
     }
 
     private void Apply(PurchaseRequestDto request)
@@ -228,6 +228,7 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
 
         if (errors.Count > 0)
         {
+            IsEditMode = true;
             MessagesService.ShowWarning(string.Join(Environment.NewLine, errors));
             return;
         }
@@ -255,7 +256,7 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        if (Id != 0 && !IsEditMode)
+        if (Id != 0)
         {
             bool loaded = await LoadAsync(Id, cancellationToken: _cancellationToken);
 
