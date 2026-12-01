@@ -22,19 +22,13 @@ public sealed partial class ReportPage : Page, IRefreshablePage
         this.InitializeComponent();
         ReportViewModel = App.Services.GetRequiredService<ReportViewModel>();
         _cardOpeningService = App.Services.GetRequiredService<CardOpeningService>();
-        Loaded += OnLoaded;
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
-    {
-        Loaded -= OnLoaded;
-        await ReportViewModel.LoadAsync();
-    }
-
-    protected override void OnNavigatedTo(NavigationEventArgs e)
+    protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
         Cts = new();
+        await ReportViewModel.LoadAsync();
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)

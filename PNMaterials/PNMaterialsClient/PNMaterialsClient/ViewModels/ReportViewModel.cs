@@ -36,6 +36,8 @@ public partial class ReportViewModel : ViewModelBase
     [ObservableProperty]
     private bool _hasReportResult;
 
+    private bool _isLoadingStatuses = false;
+
     public ObservableCollection<StatusFilterViewModel> Statuses { get; } = new();
     public ObservableCollection<PurchaseRequestReportRowDto> Rows { get; } = new();
 
@@ -62,14 +64,20 @@ public partial class ReportViewModel : ViewModelBase
 
     public async Task LoadAsync()
     {
-        if (Statuses.Count > 0)
+        if (Statuses.Count > 0 || _isLoadingStatuses)
             return;
 
-        await RunAsync("Загрузка статусов", async () =>
+        _isLoadingStatuses = true;
+
+        try
         {
-            foreach (var status in await _api.GetRequestStatusesAsync())
-                Statuses.Add(new StatusFilterViewModel(status));
-        });
+            await RunAsync("Загрузка статусов", async () =>
+            {
+                foreach (var status in await _api.GetRequestStatusesAsync())
+                    Statuses.Add(new StatusFilterViewModel(status));
+            });
+        }
+        finally { _isLoadingStatuses = false; }
     }
 
     [RelayCommand]
@@ -131,32 +139,33 @@ public partial class ReportViewModel : ViewModelBase
 
         picker.FileTypeChoices.Add("Таблица Excel", new List<string> { ".xlsx" });
 
-        var file = await picker.PickSaveFileAsync();
-
-        if (file is not null)
+        await RunAsync("Загрузка заявок для выгрузки.", async () =>
         {
+            var file = await picker.PickSaveFileAsync();
+
+            if (file is null)
+                return;
+
             var path = file.Path;
 
-            await RunAsync("Загрузка заявок для выгрузки.", async () =>
+            var requests = await _api.GetPurchaseRequestsListAsync(Rows.Select(r => r.Id), _cancellationToken);
+
+            using var workbook = new XLWorkbook();
+            var worksheet = workbook.Worksheets.Add("Заявки");
+
+            worksheet.Cell("A1").Value = "Код";
+            worksheet.Cell("B1").Value = "Дата создания";
+            worksheet.Cell("C1").Value = "Дата поставки";
+            worksheet.Cell("D1").Value = "Статус";
+            worksheet.Cell("E1").Value = "Код материала";
+            worksheet.Cell("F1").Value = "Наименование материала";
+            worksheet.Cell("G1").Value = "Единица измерения";
+            worksheet.Cell("H1").Value = "Количество";
+            worksheet.Cell("I1").Value = "Описание";
+
+            var data = requests.SelectMany(row
+                => row.Items.Select(i => new object[]
             {
-                var requests = await _api.GetPurchaseRequestsListAsync(Rows.Select(r => r.Id), _cancellationToken);
-
-                using var workbook = new XLWorkbook();
-                var worksheet = workbook.Worksheets.Add("Заявки");
-
-                worksheet.Cell("A1").Value = "Код";
-                worksheet.Cell("B1").Value = "Дата создания";
-                worksheet.Cell("C1").Value = "Дата поставки";
-                worksheet.Cell("D1").Value = "Статус";
-                worksheet.Cell("E1").Value = "Код материала";
-                worksheet.Cell("F1").Value = "Наименование материала";
-                worksheet.Cell("G1").Value = "Единица измерения";
-                worksheet.Cell("H1").Value = "Количество";
-                worksheet.Cell("I1").Value = "Описание";
-
-                var data = requests.SelectMany(row
-                    => row.Items.Select(i => new object[]
-                {
                     row.Number,
                     row.CreatedAt,
                     row.DeliveryDate,
@@ -166,16 +175,15 @@ public partial class ReportViewModel : ViewModelBase
                     i.UnitName,
                     i.Quantity,
                     i.PositionText ?? "Описание отсутствует."
-                }));
+            }));
 
-                worksheet.Cell("A2").InsertData(data);
-                worksheet.Column("B").Style.NumberFormat.Format = "dd.mm.yyyy hh:mm";
-                worksheet.Column("C").Style.NumberFormat.Format = "dd.mm.yyyy";
-                worksheet.ColumnsUsed().AdjustToContents();
+            worksheet.Cell("A2").InsertData(data);
+            worksheet.Column("B").Style.NumberFormat.Format = "dd.mm.yyyy hh:mm";
+            worksheet.Column("C").Style.NumberFormat.Format = "dd.mm.yyyy";
+            worksheet.ColumnsUsed().AdjustToContents();
 
-                workbook.SaveAs(path);
-            }, _cancellationToken);
-        }
+            workbook.SaveAs(path);
+        }, _cancellationToken);
     }
 
     private static List<string> ParseValues(string text)

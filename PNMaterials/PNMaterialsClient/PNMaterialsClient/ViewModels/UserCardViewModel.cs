@@ -159,22 +159,7 @@ public partial class UserCardViewModel : ViewModelBase
 
                 MessagesService.ShowSuccess("Пользователь успешно создан.");
 
-                Password = string.Empty;
-
-                Id = createdUser.Id;
-                Username = createdUser.Username;
-                FirstName = createdUser.FirstName;
-                LastName = createdUser.LastName;
-                MiddleName = createdUser.MiddleName ?? "";
-                IsBlocked = createdUser.IsBlocked;
-                AuditInfo = createdUser.Audit;
-
-                foreach (var role in Roles)
-                {
-                    role.IsSelected = createdUser.Roles.Contains(role.Name);
-                }
-
-                IsEditMode = false;
+                Apply(createdUser);
             }, _cancellationToken);
         }
         else
@@ -217,24 +202,29 @@ public partial class UserCardViewModel : ViewModelBase
                     _loginInfoProvider.SetRoles(updatedUser.Roles);
                 }
 
-                Password = string.Empty;
-
-                Id = updatedUser.Id;
-                Username = updatedUser.Username;
-                FirstName = updatedUser.FirstName;
-                LastName = updatedUser.LastName;
-                MiddleName = updatedUser.MiddleName ?? "";
-                IsBlocked = updatedUser.IsBlocked;
-                AuditInfo = updatedUser.Audit;
-
-                foreach (var role in Roles)
-                {
-                    role.IsSelected = updatedUser.Roles.Contains(role.Name);
-                }
-
-                IsEditMode = false;
+                Apply(updatedUser);
             }, _cancellationToken);
         }
+    }
+
+    private void Apply(UserDto user)
+    {
+        Password = string.Empty;
+
+        Id = user.Id;
+        Username = user.Username;
+        FirstName = user.FirstName;
+        LastName = user.LastName;
+        MiddleName = user.MiddleName ?? "";
+        IsBlocked = user.IsBlocked;
+        AuditInfo = user.Audit;
+
+        foreach (var role in Roles)
+        {
+            role.IsSelected = user.Roles.Contains(role.Name);
+        }
+
+        IsEditMode = false;
     }
 
     [RelayCommand]

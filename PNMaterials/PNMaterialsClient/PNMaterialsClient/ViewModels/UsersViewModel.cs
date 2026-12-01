@@ -18,7 +18,7 @@ public class UsersViewModel : ViewModelBase
         _usersApiClient = usersApiClient;
     }
 
-    public async Task LoadAsync(CancellationToken cancellationToken = default)
+    public async Task LoadAsync()
     {
         _cts.Cancel();
         _cts = new();
