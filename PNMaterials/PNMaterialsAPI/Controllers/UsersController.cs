@@ -17,13 +17,11 @@ public class UsersController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly UserManager<PNUser> _userManager;
-    private readonly RoleManager<IdentityRole<int>> _roleManager;
 
-    public UsersController(AppDbContext db, UserManager<PNUser> userManager, RoleManager<IdentityRole<int>> roleManager)
+    public UsersController(AppDbContext db, UserManager<PNUser> userManager)
     {
         _db = db;
         _userManager = userManager;
-        _roleManager = roleManager;
     }
 
     private ActionResult? EnsureSuccess(IdentityResult result, string operation)
@@ -87,16 +85,60 @@ public class UsersController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<UserDto>>> GetAll(CancellationToken cancellationToken)
     {
-        List<UserDto> users = new List<UserDto>();
+        var users = await _db.Users
+            .Select(user => new
+            {
+                user.Id,
+                user.UserName,
+                user.FirstName,
+                user.LastName,
+                user.MiddleName,
+                user.IsBlocked,
+                user.Audit.CreatedByUserId,
+                user.Audit.CreatedAt,
+                user.Audit.EditedByUserId,
+                user.Audit.EditedAt
+            })
+            .ToListAsync(cancellationToken);
 
-        var dbUsers = await _userManager.Users.ToListAsync(cancellationToken);
+        var memberships = await (
+            from membership in _db.UserRoles
+            join role in _db.Roles on membership.RoleId equals role.Id
+            where role.Name != null
+            select new { membership.UserId, RoleName = role.Name }
+        ).ToListAsync(cancellationToken);
 
-        foreach (var user in dbUsers)
+        var rolesByUserId = memberships.ToLookup(
+            membership => membership.UserId,
+            membership => membership.RoleName!);
+
+        var namesByUserId = users.ToDictionary(
+            user => user.Id,
+            user => $"{user.LastName} {user.FirstName}");
+
+        var result = users.Select(user => new UserDto
         {
-            users.Add(await ToDto(user, cancellationToken));
-        }
+            Id = user.Id,
+            Username = user.UserName!,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            MiddleName = user.MiddleName,
+            IsBlocked = user.IsBlocked,
+            Roles = rolesByUserId[user.Id].ToList(),
+            Audit = new AuditInfoDto
+            {
+                CreatedByDisplayName = user.CreatedByUserId is int creatorId
+                    ? namesByUserId.GetValueOrDefault(creatorId) ?? "Пользователь не найден"
+                    : "Система",
+                CreatedAt = user.CreatedAt,
+                EditedByDisplayName = user.EditedByUserId is int editorId
+                    ? namesByUserId.GetValueOrDefault(editorId)
+                    : null,
+                EditedAt = user.EditedAt
+            }
+        }).ToList();
 
-        return users;
+        return Ok(result);
     }
 
     [HttpGet("{id:int}")]
