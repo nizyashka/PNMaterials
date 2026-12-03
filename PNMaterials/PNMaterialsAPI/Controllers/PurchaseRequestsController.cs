@@ -260,6 +260,7 @@ public class PurchaseRequestsController : ControllerBase
             MaterialCode = i.Material.Code,
             MaterialName = i.Material.Name,
             UnitName = i.Material.Unit.Name,
+            UnitAllowsFractions = i.Material.Unit.AllowsFractions,
             Quantity = i.Quantity,
             PositionText = i.PositionText
         }).ToList(),

@@ -19,4 +19,12 @@ public sealed partial class PurchaseRequestCardContentDialog : ContentDialog
         Hide();
         ViewModel.Cts.Cancel();
     }
+
+    private void FindMaterial(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+    {
+        var command = ViewModel.AddItemCommand;
+
+        if (command.CanExecute(null))
+            command.Execute(null);
+    }
 }

@@ -13,6 +13,7 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Header))]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     private int _id;
 
     [ObservableProperty]
@@ -34,7 +35,10 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
     [ObservableProperty]
     private AuditInfoDto? _auditInfo;
 
-    public ObservableCollection<MaterialDto> Materials { get; } = new();
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddItemCommand))]
+    private string? _materialCodeTextBoxText;
+
     public ObservableCollection<RequestItemViewModel> Items { get; } = new();
     public ObservableCollection<StatusActionViewModel> StatusActions { get; } = new();
 
@@ -60,8 +64,6 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
                 return;
             }
 
-            await LoadMaterialsAsync(cancellationToken);
-
             if (request is null)
             {
                 Id = 0;
@@ -71,11 +73,10 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
                 DeliveryDate = DateTime.Today.AddMonths(1);
 
                 Items.Clear();
-                Items.Add(CreateItem());
                 StatusActions.Clear();
 
                 if (materialId.HasValue)
-                    PrefillMaterial(materialId.Value);
+                    await PrefillMaterial(materialId.Value, cancellationToken);
 
                 IsEditMode = true;
                 loaded = true;
@@ -92,15 +93,6 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
         return loaded;
     }
 
-    private async Task LoadMaterialsAsync(CancellationToken cancellationToken = default)
-    {
-        var materials = await _api.GetMaterialsAsync(new MaterialFilterDto(), cancellationToken);
-
-        Materials.Clear();
-        foreach (var material in materials)
-            Materials.Add(material);
-    }
-
     private void Apply(PurchaseRequestDto request)
     {
         Id = request.Id;
@@ -113,31 +105,47 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
         Items.Clear();
         foreach (var source in request.Items)
         {
-            var item = CreateItem();
-            item.Material = Materials.FirstOrDefault(m => m.Id == source.MaterialId);
+            var item = CreateItem(
+                source.MaterialId,
+                source.MaterialCode,
+                source.MaterialName,
+                source.UnitName,
+                source.UnitAllowsFractions
+            );
+
             item.Quantity = (double)source.Quantity;
             item.PositionText = source.PositionText ?? string.Empty;
+
             Items.Add(item);
         }
 
         BuildStatusActions(request);
     }
 
-    private RequestItemViewModel CreateItem()
+    private RequestItemViewModel CreateItem(
+        int materialId,
+        string materialCode,
+        string materialName,
+        string unitName,
+        bool unitAllowsFractions)
     {
         var item = new RequestItemViewModel
         {
+            MaterialId = materialId,
+            MaterialCode = materialCode,
+            MaterialName = materialName,
+            UnitName = unitName,
+            UnitAllowsFractions = unitAllowsFractions,
             IsEditMode = IsEditMode,
-            Materials = Materials
         };
 
         item.RemoveCommand = new RelayCommand(() => Items.Remove(item));
         return item;
     }
 
-    private void PrefillMaterial(int materialId)
+    private async Task PrefillMaterial(int materialId, CancellationToken cancellationToken)
     {
-        var material = Materials.FirstOrDefault(m => m.Id == materialId);
+        MaterialDto? material = await _api.GetMaterialAsync(materialId, cancellationToken);
 
         if (material is null)
         {
@@ -145,10 +153,20 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
             return;
         }
 
-        if (Items.Count == 0)
-            Items.Add(CreateItem());
+        if (material.IsArchived)
+        {
+            MessagesService.ShowWarning("Материал архивирован.");
+            return;
+        }
 
-        Items[0].Material = material;
+        if (Items.Count == 0)
+            Items.Add(CreateItem(
+                material.Id,
+                material.Code,
+                material.Name,
+                material.UnitName,
+                material.UnitAllowsFractions
+            ));
     }
 
     private void BuildStatusActions(PurchaseRequestDto request)
@@ -187,8 +205,36 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
         }, _cancellationToken);
     }
 
-    [RelayCommand]
-    private void AddItem() => Items.Add(CreateItem());
+    private bool CanAddItem() => MaterialCodeTextBoxText?.Trim().Length == 8;
+
+    [RelayCommand(CanExecute = nameof(CanAddItem))]
+    private async Task AddItemAsync()
+    {
+        await RunAsync("", async () =>
+        {
+            MaterialDto? material = await _api.GetMaterialByCodeAsync(MaterialCodeTextBoxText!.Trim(), _cancellationToken);
+
+            if (material == null)
+            {
+                MessagesService.ShowWarning("Материал не найден.");
+                return;
+            }
+
+            if (material.IsArchived)
+            {
+                MessagesService.ShowWarning("Материал архивирован.");
+                return;
+            }
+
+            Items.Add(CreateItem(
+                material.Id,
+                material.Code,
+                material.Name,
+                material.UnitName,
+                material.UnitAllowsFractions
+            ));
+        }, _cancellationToken);
+    }
 
     [RelayCommand]
     private void Edit()
@@ -205,7 +251,7 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
             DeliveryDate = DeliveryDate.Date,
             Items = Items.Select(i => new PurchaseRequestItemEditDto
             {
-                MaterialId = i.Material?.Id ?? 0,
+                MaterialId = i.MaterialId ?? 0,
                 Quantity = double.IsNaN(i.Quantity) ? 0 : (decimal)i.Quantity,
                 PositionText = string.IsNullOrWhiteSpace(i.PositionText) ? null : i.PositionText
             }).ToList()
@@ -213,8 +259,7 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
 
         var quantityErrors = Items
             .Zip(dto.Items)
-            .Where(pair => pair.First.Material is not null
-                && pair.Second.Quantity is >= 0.01m and <= 999_999.99m
+            .Where(pair => pair.Second.Quantity is >= 0.01m and <= 999_999.99m
                 && !QuantityRules.IsValid(pair.Second.Quantity, pair.First.UnitAllowsFractions))
             .Select(pair => pair.First.UnitAllowsFractions
                 ? $"Количество материала «{pair.First.MaterialName}» ({pair.First.UnitName}) должно быть от 0,01 до 999 999,99, не больше двух знаков после запятой."
@@ -253,32 +298,15 @@ public partial class PurchaseRequestCardViewModel : ViewModelBase
         }, _cancellationToken);
     }
 
-    [RelayCommand]
+    private bool CanRefresh() => Id != 0;
+
+    [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync()
     {
-        if (Id != 0)
-        {
-            bool loaded = await LoadAsync(Id, cancellationToken: _cancellationToken);
+        bool loaded = await LoadAsync(Id, cancellationToken: _cancellationToken);
 
-            if (loaded)
-                MessagesService.ShowSuccess("Данные обновлены.");
-
-            return;
-        }
-
-        var selected = Items
-            .Select(item => (Item: item, MaterialId: item.Material?.Id))
-            .ToList();
-
-        await RunAsync("Обновление списка материалов", async () =>
-        {
-            await LoadMaterialsAsync(_cancellationToken);
-
-            foreach (var (item, materialId) in selected)
-                item.Material = Materials.FirstOrDefault(m => m.Id == materialId);
-
-            MessagesService.ShowSuccess("Список материалов обновлён.");
-        }, _cancellationToken);
+        if (loaded)
+            MessagesService.ShowSuccess("Данные обновлены.");
     }
 
     partial void OnIsEditModeChanged(bool value)

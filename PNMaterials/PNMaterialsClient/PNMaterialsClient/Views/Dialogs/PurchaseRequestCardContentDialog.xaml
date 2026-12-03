@@ -61,8 +61,9 @@
                             HorizontalAlignment="Left" />
             </StackPanel>
 
-            <Grid Grid.Row="1" ColumnSpacing="16" Margin="0,12,0,0">
+            <Grid Grid.Row="1" ColumnSpacing="8" Margin="0,12,0,0">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
@@ -71,7 +72,15 @@
                            VerticalAlignment="Center"
                            FontSize="18"
                            FontWeight="SemiBold" />
-                <Button Grid.Column="1"
+
+                <AutoSuggestBox Grid.Column="1"
+                                Text="{x:Bind ViewModel.MaterialCodeTextBoxText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                IsEnabled="{x:Bind ViewModel.IsEditMode, Mode=OneWay}"
+                                PlaceholderText="Код материала"
+                                QuerySubmitted="FindMaterial"
+                                Height="32" />
+
+                <Button Grid.Column="2"
                         Style="{StaticResource IconButtonStyle}"
                         VerticalAlignment="Center"
                         Command="{x:Bind ViewModel.AddItemCommand}"
@@ -113,13 +122,11 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <ComboBox Grid.Column="0"
-                                          ItemsSource="{x:Bind Materials}"
-                                          SelectedItem="{x:Bind Material, Mode=TwoWay}"
-                                          DisplayMemberPath="Code"
-                                          IsEnabled="{x:Bind IsEditMode, Mode=OneWay}"
-                                          HorizontalAlignment="Stretch"
-                                          VerticalAlignment="Top" />
+                            <TextBlock Grid.Column="0"
+                                       Text="{x:Bind MaterialCode, Mode=OneWay}"
+                                       VerticalAlignment="Top"
+                                       Padding="0, 6"
+                                       TextTrimming="CharacterEllipsis"/>
 
                             <TextBlock Grid.Column="1"
                                            Text="{x:Bind MaterialName, Mode=OneWay}"
