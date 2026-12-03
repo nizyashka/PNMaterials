@@ -104,14 +104,6 @@
                            FontWeight="SemiBold"
                            VerticalAlignment="Center" />
 
-                <AutoSuggestBox Grid.Column="2"
-                                PlaceholderText="Поиск по наименованию материала"
-                                QueryIcon="Find"
-                                Height="32"
-                                VerticalAlignment="Center"
-                                QuerySubmitted="FindMaterials"
-                                TextChanged="OnMaterialSearchTextChanged" />
-
                 <ToggleButton Grid.Column="1"
                               Height="32"
                               Width="32"
@@ -123,6 +115,14 @@
                               FontFamily="{ThemeResource SymbolThemeFontFamily}"
                               FontSize="14" />
                 </ToggleButton>
+
+                <AutoSuggestBox Grid.Column="2"
+                                PlaceholderText="Поиск по наименованию материала"
+                                QueryIcon="Find"
+                                Height="32"
+                                VerticalAlignment="Center"
+                                QuerySubmitted="FindMaterials"
+                                TextChanged="OnMaterialSearchTextChanged" />
             </Grid>
 
             <tv:TableView Grid.Row="1"
