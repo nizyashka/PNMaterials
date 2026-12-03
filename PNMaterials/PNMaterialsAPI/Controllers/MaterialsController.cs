@@ -96,7 +96,19 @@ public class MaterialsController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<MaterialDto>> GetById(int id, CancellationToken cancellationToken)
     {
-        MaterialDto? material = await ToDto(_db.Materials.Where(m => m.Id == id)).FirstOrDefaultAsync(cancellationToken);
+        MaterialDto? material = await ToDto(_db.Materials.Where(m => m.Id == id)).SingleOrDefaultAsync(cancellationToken);
+
+        if (material is null)
+            return NotFound();
+
+        return Ok(material);
+    }
+
+    // Один материал по коду
+    [HttpGet("by-code/{code}")]
+    public async Task<ActionResult<MaterialDto>> GetByCode(string code, CancellationToken cancellationToken)
+    {
+        MaterialDto? material = await ToDto(_db.Materials.Where(m => m.Code == code)).SingleOrDefaultAsync(cancellationToken);
 
         if (material is null)
             return NotFound();

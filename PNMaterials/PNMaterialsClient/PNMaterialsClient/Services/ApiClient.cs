@@ -78,6 +78,19 @@ public class ApiClient
         }
     }
 
+    public async Task<MaterialDto?> GetMaterialByCodeAsync(string code, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var response = await ApiRequestExecutor.SendAsync(_http.GetAsync($"api/materials/by-code/{code}", cancellationToken), cancellationToken);
+            return await ApiRequestExecutor.ReadAsync<MaterialDto>(response);
+        }
+        catch (ApiException ex) when (ex.Kind == ApiErrorKind.NotFound)
+        {
+            return null;
+        }
+    }
+
     public async Task<MaterialDto> CreateMaterialAsync(MaterialEditDto dto, CancellationToken cancellationToken = default)
     {
         var response = await ApiRequestExecutor.SendAsync(_http.PostAsJsonAsync("api/materials", dto, cancellationToken), cancellationToken);
